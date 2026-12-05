@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { createOfferAction, type FormState } from "./actions";
 
-const input = "w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-orange-500";
+const input = "w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-marca";
 
 export function OfferForm() {
   const [state, formAction, saving] = useActionState<FormState, FormData>(createOfferAction, {
@@ -40,7 +40,7 @@ export function OfferForm() {
       <button
         type="submit"
         disabled={saving}
-        className="w-full rounded-lg bg-orange-500 py-2 font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+        className="w-full rounded-lg bg-marca py-2 font-semibold text-white hover:bg-marca-escuro disabled:opacity-50"
       >
         {saving ? "Publicando..." : "Publicar oferta"}
       </button>

@@ -62,7 +62,7 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
         <StoreButton
           offer={offer}
-          className="rounded-lg bg-orange-500 px-6 py-3 text-center text-lg font-semibold text-white hover:bg-orange-600"
+          className="rounded-lg bg-marca px-6 py-3 text-center text-lg font-semibold text-white hover:bg-marca-escuro"
         />
         <p className="text-xs text-zinc-500">
           {noPrice

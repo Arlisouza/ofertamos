@@ -17,7 +17,12 @@ export const metadata: Metadata = {
   },
   description:
     "Ofertas e promoções da Shopee, Mercado Livre, Amazon, Magalu, AliExpress e outras lojas, reunidas em um só lugar.",
-  openGraph: { siteName: "Ofertamos", locale: "pt_BR", type: "website" },
+  openGraph: {
+    siteName: "Ofertamos",
+    locale: "pt_BR",
+    type: "website",
+    images: [{ url: "/marca/ofertamos-logo-slogan.png", width: 1200, height: 250 }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -32,8 +37,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         ) : null}
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-            <Link href="/" className="shrink-0 text-2xl font-extrabold tracking-tight">
-              <span className="text-orange-500">Oferta</span>mos
+            <Link href="/" className="shrink-0" aria-label="Ofertamos, página inicial">
+              {/* eslint-disable-next-line @next/next/no-img-element -- SVG da marca, sem otimização */}
+              <img
+                src="/marca/ofertamos-logo.svg"
+                alt="Ofertamos.com.br"
+                width={716}
+                height={160}
+                className="h-9 w-auto sm:h-11"
+              />
             </Link>
             <form action="/busca" className="flex flex-1">
               <input
@@ -41,11 +53,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 name="q"
                 placeholder="Buscar ofertas..."
                 aria-label="Buscar ofertas"
-                className="w-full rounded-l-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-l-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-marca"
               />
               <button
                 type="submit"
-                className="rounded-r-lg bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600"
+                className="rounded-r-lg bg-marca px-4 text-sm font-semibold text-white hover:bg-marca-escuro"
               >
                 Buscar
               </button>
@@ -56,12 +68,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link
                 key={c.slug}
                 href={`/categoria/${c.slug}`}
-                className="shrink-0 hover:text-orange-600"
+                className="shrink-0 hover:text-marca-escuro"
               >
                 {c.name}
               </Link>
             ))}
-            <Link href="/lojas" className="shrink-0 font-medium hover:text-orange-600">
+            <Link href="/lojas" className="shrink-0 font-medium hover:text-marca-escuro">
               Lojas
             </Link>
           </nav>

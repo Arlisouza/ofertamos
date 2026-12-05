@@ -13,7 +13,7 @@ export default async function StoresPage() {
           <li key={s.slug}>
             <Link
               href={`/loja/${s.slug}`}
-              className="block rounded-xl border border-zinc-200 bg-white p-4 text-center font-semibold hover:border-orange-400"
+              className="block rounded-xl border border-zinc-200 bg-white p-4 text-center font-semibold hover:border-marca"
             >
               {s.name}
             </Link>

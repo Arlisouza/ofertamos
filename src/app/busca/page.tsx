@@ -24,7 +24,7 @@ async function StoreFilter({ q, store }: { q: string; store: string }) {
         key={slug || "todas"}
         href={`/busca?${params}`}
         className={`shrink-0 rounded-full border px-3 py-1 text-sm ${
-          active ? "border-orange-500 bg-orange-500 text-white" : "border-zinc-300 bg-white hover:border-orange-400"
+          active ? "border-marca bg-marca text-white" : "border-zinc-300 bg-white hover:border-marca"
         }`}
       >
         {name}

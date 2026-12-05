@@ -14,7 +14,7 @@ export function OfferImage({
   if (!offer.image_url) {
     return (
       <div
-        className={`flex items-center justify-center bg-orange-50 text-4xl text-orange-300 ${className ?? ""}`}
+        className={`flex items-center justify-center bg-destaque/20 text-4xl text-marca/40 ${className ?? ""}`}
         aria-hidden
       >
         %
@@ -52,7 +52,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
         </span>
         <Link
           href={`/oferta/${offer.id}`}
-          className="line-clamp-2 text-sm font-medium text-zinc-900 group-hover:text-orange-600"
+          className="line-clamp-2 text-sm font-medium text-zinc-900 group-hover:text-marca-escuro"
         >
           {offer.title}
         </Link>
@@ -71,7 +71,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
         </div>
         <StoreButton
           offer={offer}
-          className="mt-2 rounded-lg bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
+          className="mt-2 rounded-lg bg-marca px-3 py-2 text-center text-sm font-semibold text-white hover:bg-marca-escuro"
         />
       </div>
     </article>
@@ -129,7 +129,7 @@ export function LiveOfferCard({ offer }: { offer: OfferInput }) {
           href={offer.affiliate_url}
           target="_blank"
           rel="sponsored nofollow noopener"
-          className="mt-2 rounded-lg bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
+          className="mt-2 rounded-lg bg-marca px-3 py-2 text-center text-sm font-semibold text-white hover:bg-marca-escuro"
         >
           {storeButtonLabel(offer)}
         </a>

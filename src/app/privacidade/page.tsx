@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       {process.env.NEXT_PUBLIC_CONTACT_EMAIL ? (
         <p>
           Dúvidas sobre privacidade (LGPD): escreva para{" "}
-          <a href={`mailto:${process.env.NEXT_PUBLIC_CONTACT_EMAIL}`} className="text-orange-600">
+          <a href={`mailto:${process.env.NEXT_PUBLIC_CONTACT_EMAIL}`} className="text-marca-escuro">
             {process.env.NEXT_PUBLIC_CONTACT_EMAIL}
           </a>
           .

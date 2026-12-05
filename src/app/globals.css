@@ -7,3 +7,10 @@
 body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Cores da marca Ofertamos (do logotipo) */
+@theme {
+  --color-marca: #e61d24;
+  --color-marca-escuro: #bf151b;
+  --color-destaque: #ffcb04;
+}
