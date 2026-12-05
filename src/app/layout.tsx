@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
-import { MessageCircle, Search, Send, Store, Ticket } from "lucide-react";
+import { CircleHelp, MessageCircle, Search, Send, Store, Ticket } from "lucide-react";
+import { NavList, VerticalNav } from "@/components/VerticalNav";
+import { Suspense } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { PARTNER_STORES, SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
@@ -27,62 +29,77 @@ export const metadata: Metadata = {
 
 const navCategories = CATEGORIES.filter((c) => c.slug !== "outros");
 
+const verticals = [
+  { href: "/", label: "Ofertas do dia", icon: "flame" as const },
+  { href: "/cupons", label: "Cupons", icon: "ticket" as const },
+  ...navCategories.map((c) => ({ href: `/categoria/${c.slug}`, label: c.name, slug: c.slug })),
+  { href: "/lojas", label: "Lojas", icon: "store" as const },
+];
+
 function Header() {
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur">
-      <div className="hidden bg-destaque text-xs font-medium text-zinc-900 sm:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5">
-          <span>Ofertas atualizadas todos os dias nas maiores lojas do Brasil</span>
-          <span className="flex gap-4">
+    <header>
+      <div className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5">
+          <Link href="/" className="shrink-0" aria-label="Ofertamos, página inicial">
+            {/* eslint-disable-next-line @next/next/no-img-element -- SVG da marca */}
+            <img src="/marca/ofertamos-logo.svg" alt="Ofertamos.com.br" width={716} height={160} className="h-9 w-auto sm:h-11" />
+          </Link>
+          <nav className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
             {SITE.telegramUrl ? (
-              <a href={SITE.telegramUrl} target="_blank" rel="noopener" className="flex items-center gap-1 hover:underline">
-                <Send className="h-3.5 w-3.5" aria-hidden /> Grupo no Telegram
+              <a href={SITE.telegramUrl} target="_blank" rel="noopener" className="hidden items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 hover:border-marca hover:text-marca sm:flex">
+                <Send className="h-4 w-4" aria-hidden /> Telegram
               </a>
             ) : null}
             {SITE.whatsappUrl ? (
-              <a href={SITE.whatsappUrl} target="_blank" rel="noopener" className="flex items-center gap-1 hover:underline">
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Grupo no WhatsApp
+              <a href={SITE.whatsappUrl} target="_blank" rel="noopener" className="hidden items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 hover:border-marca hover:text-marca sm:flex">
+                <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
               </a>
             ) : null}
-            <Link href="/como-funciona" className="hover:underline">Como funciona</Link>
-          </span>
+            <Link href="/como-funciona" className="hidden items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 hover:border-marca hover:text-marca md:flex">
+              <CircleHelp className="h-4 w-4" aria-hidden /> Como funciona
+            </Link>
+            <Link href="/cupons" className="flex items-center gap-1.5 rounded-full bg-destaque px-3 py-1.5 text-zinc-900 hover:brightness-95">
+              <Ticket className="h-4 w-4" aria-hidden /> Cupons
+            </Link>
+          </nav>
         </div>
       </div>
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-6">
-        <Link href="/" className="shrink-0" aria-label="Ofertamos, página inicial">
-          {/* eslint-disable-next-line @next/next/no-img-element -- SVG da marca */}
-          <img src="/marca/ofertamos-logo.svg" alt="Ofertamos.com.br" width={716} height={160} className="h-8 w-auto sm:h-11" />
-        </Link>
-        <form action="/busca" className="flex min-w-0 flex-1">
-          <input
-            type="search"
-            name="q"
-            placeholder="Buscar ofertas..."
-            aria-label="Buscar ofertas"
-            className="w-full min-w-0 rounded-l-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-marca"
-          />
-          <button type="submit" aria-label="Buscar" className="rounded-r-lg bg-marca px-3 text-white hover:bg-marca-escuro sm:px-4">
-            <Search className="h-4 w-4" aria-hidden />
-          </button>
-        </form>
-        <nav className="hidden items-center gap-5 text-sm font-semibold md:flex">
-          <Link href="/cupons" className="flex items-center gap-1.5 hover:text-marca">
-            <Ticket className="h-4 w-4" aria-hidden /> Cupons
-          </Link>
-          <Link href="/lojas" className="flex items-center gap-1.5 hover:text-marca">
-            <Store className="h-4 w-4" aria-hidden /> Lojas
-          </Link>
-        </nav>
+      <div className="bg-gradient-to-b from-marca to-marca-escuro text-white">
+        <div className="mx-auto max-w-7xl px-4 pt-3">
+          <Suspense fallback={<NavList items={verticals} path="" />}>
+            <VerticalNav items={verticals} />
+          </Suspense>
+          <form action="/busca" className="pb-5 pt-3" role="search">
+            <p className="mb-2 text-lg font-bold">Encontre ofertas em todas as lojas</p>
+            <div className="flex flex-col gap-2 rounded-xl bg-white p-2 shadow-lg sm:flex-row">
+              <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-200 px-3 focus-within:border-marca">
+                <Search className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
+                <span className="sr-only">O que você procura?</span>
+                <input
+                  type="search"
+                  name="q"
+                  placeholder="O que você procura? Ex.: air fryer, fone bluetooth"
+                  className="w-full min-w-0 py-3 text-zinc-900 outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 text-zinc-900 focus-within:border-marca sm:w-56">
+                <Store className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
+                <span className="sr-only">Loja</span>
+                <select name="loja" defaultValue="" className="w-full bg-transparent py-3 outline-none">
+                  <option value="">Todas as lojas</option>
+                  {PARTNER_STORES.map((s) => (
+                    <option key={s.slug} value={s.slug}>{s.name}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="rounded-lg bg-destaque px-8 py-3 font-bold text-zinc-900 hover:brightness-95">
+                Buscar
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-      <nav className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 pb-2 text-sm text-zinc-600" aria-label="Categorias">
-        {navCategories.map((c) => (
-          <Link key={c.slug} href={`/categoria/${c.slug}`} className="shrink-0 hover:text-marca">
-            {c.name}
-          </Link>
-        ))}
-        <Link href="/cupons" className="shrink-0 font-semibold text-marca md:hidden">Cupons</Link>
-        <Link href="/lojas" className="shrink-0 font-semibold text-marca md:hidden">Lojas</Link>
-      </nav>
     </header>
   );
 }
@@ -153,7 +170,7 @@ function Footer() {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
+      <body className="flex min-h-full flex-col bg-zinc-100/60 text-zinc-900">
         {isDemoMode ? (
           <div className="bg-zinc-900 px-4 py-1.5 text-center text-xs text-white">
             Modo demonstração: as ofertas abaixo são exemplos. Configure o Supabase para mostrar

@@ -1,73 +1,91 @@
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { CommunityCta } from "@/components/CommunityCta";
+import { HeroBanner, type Slide } from "@/components/HeroBanner";
 import { OfferRow, RowSkeleton } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
+import { StoreTabs } from "@/components/StoreTabs";
 import { CATEGORIES } from "@/lib/catalog";
-import { listOffers, listStores, listTopDiscounts } from "@/lib/offers";
+import { listOffers, listTopDiscounts } from "@/lib/offers";
 import { PARTNER_STORES, SITE } from "@/lib/site";
-import { Flame, Percent, ShieldCheck, Store, Tag, Ticket } from "lucide-react";
+import { BadgeCheck, Flame, MessageCircle, Percent, Store, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
-/** Categorias que ganham uma seção própria na página inicial. */
+/** Categorias que ganham uma vitrine própria na página inicial. */
 const HOME_CATEGORIES = ["eletronicos", "eletrodomesticos", "casa", "moda", "beleza"];
 
-function Hero() {
+const SLIDES: Slide[] = [
+  {
+    tag: SITE.slogan,
+    title: "As melhores ofertas da internet,",
+    highlight: "em um só lugar",
+    text: "Shopee, Mercado Livre, Amazon, Magalu, AliExpress e mais, atualizadas todos os dias.",
+    cta: "Ver ofertas do dia",
+    href: "#ofertas-do-dia",
+    tone: "marca",
+  },
+  {
+    tag: "Cupons",
+    title: "Cupons de desconto",
+    highlight: "para usar hoje",
+    text: "Copie o código, aplique no carrinho da loja e pague menos.",
+    cta: "Ver cupons",
+    href: "/cupons",
+    tone: "destaque",
+  },
+  {
+    tag: "Comunidade",
+    title: "Receba as promoções",
+    highlight: "antes de todo mundo",
+    text: "Entre no grupo do Ofertamos no Telegram ou no WhatsApp. É grátis.",
+    cta: "Quero participar",
+    href: "#comunidade",
+    tone: "escuro",
+  },
+];
+
+const BENEFITS = [
+  { icon: BadgeCheck, title: "Lojas oficiais", text: "Só ofertas de lojas grandes e conhecidas do Brasil." },
+  { icon: Wallet, title: "Mesmo preço da loja", text: "Você compra direto na loja, sem pagar nada a mais." },
+  { icon: Ticket, title: "Cupons verificados", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
+  { icon: MessageCircle, title: "Alertas no celular", text: "Promoções chegando no Telegram e no WhatsApp.", href: "#comunidade" },
+];
+
+function Benefits() {
   return (
-    <section className="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-marca to-marca-escuro text-white">
-      <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-destaque/30" aria-hidden />
-      <div className="absolute -bottom-16 right-24 h-32 w-32 rounded-full bg-white/10" aria-hidden />
-      <div className="relative grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-10">
-        <div className="max-w-2xl">
-          <p className="mb-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-            {SITE.slogan}
-          </p>
-          <h1 className="text-3xl font-extrabold leading-tight md:text-5xl">
-            As melhores ofertas da internet, em um só lugar
-          </h1>
-          <p className="mt-3 text-white/85 md:text-lg">
-            Promoções da Shopee, Mercado Livre, Amazon, Magalu, AliExpress e mais, atualizadas
-            todos os dias.
-          </p>
-          <form action="/busca" className="mt-5 flex max-w-xl overflow-hidden rounded-xl bg-white shadow-lg">
-            <input
-              type="search"
-              name="q"
-              placeholder="O que você procura hoje?"
-              aria-label="Buscar ofertas"
-              className="min-w-0 flex-1 px-4 py-3 text-zinc-900 outline-none"
-            />
-            <button type="submit" className="bg-destaque px-5 font-bold text-zinc-900 hover:brightness-95">
-              Buscar
-            </button>
-          </form>
-        </div>
-        <ul className="hidden gap-3 text-sm md:grid">
-          {[
-            { icon: Flame, text: "Ofertas novas todo dia" },
-            { icon: ShieldCheck, text: "Só lojas oficiais e conhecidas" },
-            { icon: Tag, text: "Você paga o preço da loja" },
-          ].map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 backdrop-blur">
-              <Icon className="h-5 w-5 text-destaque" aria-hidden />
-              {text}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <div className="relative z-10 -mt-10 mb-10 grid grid-cols-2 gap-2 px-2 sm:gap-3 md:grid-cols-4 md:px-6">
+      {BENEFITS.map(({ icon: Icon, title, text, href }) => {
+        const body = (
+          <>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destaque/25 text-marca sm:h-11 sm:w-11">
+              <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
+            </span>
+            <span>
+              <span className="block text-sm font-bold leading-tight text-zinc-900 sm:text-base">{title}</span>
+              <span className="mt-0.5 hidden text-sm text-zinc-600 sm:block">{text}</span>
+            </span>
+          </>
+        );
+        const cls = "flex items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-3 shadow-md sm:items-start sm:gap-3 sm:p-4";
+        return href ? (
+          <Link key={title} href={href} className={`${cls} hover:border-marca`}>{body}</Link>
+        ) : (
+          <div key={title} className={cls}>{body}</div>
+        );
+      })}
+    </div>
   );
 }
 
 function Categories() {
   return (
-    <Section title="Categorias">
+    <Section title="Explore por categoria">
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
         {CATEGORIES.filter((c) => c.slug !== "outros").map((c) => (
           <Link
             key={c.slug}
             href={`/categoria/${c.slug}`}
-            className="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-4 text-center text-sm font-medium hover:border-marca"
+            className="group flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-4 text-center text-sm font-medium shadow-sm hover:border-marca"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-destaque/20 text-marca transition group-hover:bg-marca group-hover:text-white">
               <CategoryIcon slug={c.slug} className="h-6 w-6" />
@@ -80,57 +98,43 @@ function Categories() {
   );
 }
 
-async function Stores() {
-  const withOffers = await listStores();
-  const all = new Map(PARTNER_STORES.map((s) => [s.slug, s.name]));
-  for (const s of withOffers) all.set(s.slug, s.name);
-  return (
-    <Section title="Lojas parceiras" icon={<Store className="h-5 w-5 text-marca" />} href="/lojas" linkLabel="Ver lojas">
-      <div className="flex flex-wrap gap-3">
-        {[...all].map(([slug, name]) => (
-          <Link
-            key={slug}
-            href={`/loja/${slug}`}
-            className="rounded-xl border border-zinc-200 bg-white px-5 py-3 font-semibold hover:border-marca hover:text-marca"
-          >
-            {name}
-          </Link>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
 async function Featured() {
-  const offers = await listOffers({ featured: true, limit: 10 });
-  return <OfferRow offers={offers.length ? offers : await listOffers({ limit: 10 })} />;
+  const offers = await listOffers({ featured: true, limit: 12 });
+  return <OfferRow label="Ofertas do dia" offers={offers.length ? offers : await listOffers({ limit: 12 })} />;
 }
 
 async function TopDiscounts() {
-  return <OfferRow offers={await listTopDiscounts(10)} />;
+  return <OfferRow label="Maiores descontos" offers={await listTopDiscounts(12)} />;
 }
 
 async function Coupons() {
-  const offers = await listOffers({ withCoupon: true, limit: 5 });
+  const offers = await listOffers({ withCoupon: true, limit: 10 });
   if (offers.length === 0) return null;
   return (
-    <Section title="Cupons de desconto" icon={<Ticket className="h-5 w-5 text-marca" />} href="/cupons" linkLabel="Ver cupons">
-      <OfferRow offers={offers} />
+    <Section title="Cupons para aproveitar" icon={<Ticket className="h-5 w-5 text-marca" />} href="/cupons" linkLabel="Ver cupons">
+      <OfferRow label="Cupons" offers={offers} />
     </Section>
   );
 }
 
+async function ByStore() {
+  const tabs = await Promise.all(
+    PARTNER_STORES.map(async (s) => ({ ...s, offers: await listOffers({ store: s.slug, limit: 10 }) })),
+  );
+  return <StoreTabs tabs={tabs} />;
+}
+
 async function CategorySection({ slug }: { slug: string }) {
-  const offers = await listOffers({ category: slug, limit: 5 });
+  const offers = await listOffers({ category: slug, limit: 10 });
   if (offers.length === 0) return null;
   const name = CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
     <Section
-      title={name}
+      title={`${name} em oferta`}
       icon={<CategoryIcon slug={slug} className="h-5 w-5 text-marca" />}
       href={`/categoria/${slug}`}
     >
-      <OfferRow offers={offers} />
+      <OfferRow label={name} offers={offers} />
     </Section>
   );
 }
@@ -138,30 +142,37 @@ async function CategorySection({ slug }: { slug: string }) {
 export default function Home() {
   return (
     <>
-      <Hero />
-      <Section title="Destaques do dia" icon={<Flame className="h-5 w-5 text-marca" />}>
-        <Suspense fallback={<RowSkeleton />}>
-          <Featured />
-        </Suspense>
-      </Section>
-      <Categories />
+      <HeroBanner slides={SLIDES} />
+      <Benefits />
+      <div id="ofertas-do-dia" className="scroll-mt-4">
+        <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
+          <Suspense fallback={<RowSkeleton />}>
+            <Featured />
+          </Suspense>
+        </Section>
+      </div>
       <Section title="Maiores descontos" icon={<Percent className="h-5 w-5 text-marca" />}>
         <Suspense fallback={<RowSkeleton />}>
           <TopDiscounts />
         </Suspense>
       </Section>
+      <Section title="Ofertas por loja" icon={<Store className="h-5 w-5 text-marca" />} href="/lojas" linkLabel="Ver lojas">
+        <Suspense fallback={<RowSkeleton />}>
+          <ByStore />
+        </Suspense>
+      </Section>
       <Suspense>
         <Coupons />
       </Suspense>
-      <CommunityCta />
+      <Categories />
+      <div id="comunidade" className="scroll-mt-4">
+        <CommunityCta />
+      </div>
       {HOME_CATEGORIES.map((slug) => (
         <Suspense key={slug} fallback={<RowSkeleton />}>
           <CategorySection slug={slug} />
         </Suspense>
       ))}
-      <Suspense>
-        <Stores />
-      </Suspense>
     </>
   );
 }

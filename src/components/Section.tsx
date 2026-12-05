@@ -17,7 +17,7 @@ export function Section({
   return (
     <section className="mb-10">
       <div className="mb-3 flex items-end justify-between gap-4">
-        <h2 className="flex items-center gap-2 text-xl font-bold">
+        <h2 className="flex items-center gap-2 text-xl font-extrabold md:text-2xl">
           {icon}
           {title}
         </h2>

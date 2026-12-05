@@ -2,6 +2,7 @@ import Link from "next/link";
 import { discountPercent, formatPrice } from "@/lib/format";
 import { hidesPrice, storeButtonLabel } from "@/lib/store-label";
 import type { Offer, OfferInput } from "@/lib/types";
+import { Carousel } from "./Carousel";
 import { StoreButton } from "./StoreButton";
 
 export function OfferImage({
@@ -37,16 +38,16 @@ export function OfferCard({ offer }: { offer: Offer }) {
   const noPrice = hidesPrice(offer);
   const discount = noPrice ? null : discountPercent(offer.price, offer.old_price);
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
       <Link href={`/oferta/${offer.id}`} className="relative block">
-        <OfferImage offer={offer} className="aspect-square w-full" />
+        <OfferImage offer={offer} className="aspect-square w-full rounded-xl" />
         {discount ? (
           <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
             -{discount}%
           </span>
         ) : null}
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="flex flex-1 flex-col gap-2 px-1.5 pb-1 pt-3">
         <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
           {offer.store_name}
         </span>
@@ -138,27 +139,27 @@ export function LiveOfferCard({ offer }: { offer: OfferInput }) {
   );
 }
 
-/** Linha de ofertas: rola para o lado no celular, grade de 5 no computador. */
-export function OfferRow({ offers, empty }: { offers: Offer[]; empty?: string }) {
+/** Vitrine de ofertas que desliza para o lado, com setas no computador. */
+export function OfferRow({ offers, empty, label }: { offers: Offer[]; empty?: string; label?: string }) {
   if (offers.length === 0) {
     return <p className="rounded-xl bg-white py-8 text-center text-sm text-zinc-500">{empty ?? "Em breve, novas ofertas aqui."}</p>;
   }
   return (
-    <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+    <Carousel label={label}>
       {offers.map((o) => (
-        <div key={o.id} className="w-44 shrink-0 snap-start sm:w-52 lg:w-auto">
+        <div key={o.id} className="w-44 shrink-0 snap-start sm:w-52 lg:w-[calc((100%-4rem)/5)]">
           <OfferCard offer={o} />
         </div>
       ))}
-    </div>
+    </Carousel>
   );
 }
 
 export function RowSkeleton() {
   return (
-    <div className="flex gap-3 overflow-hidden lg:grid lg:grid-cols-5">
+    <div className="flex gap-4 overflow-hidden">
       {Array.from({ length: 5 }, (_, i) => (
-        <div key={i} className="aspect-[3/5] w-44 shrink-0 animate-pulse rounded-xl bg-zinc-100 sm:w-52 lg:w-auto" />
+        <div key={i} className="aspect-[3/5] w-44 shrink-0 animate-pulse rounded-2xl bg-zinc-200/60 sm:w-52 lg:w-[calc((100%-4rem)/5)]" />
       ))}
     </div>
   );

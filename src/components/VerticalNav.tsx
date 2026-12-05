@@ -1,0 +1,44 @@
+"use client";
+
+import { Flame, Store, Ticket } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CategoryIcon } from "./CategoryIcon";
+
+type Item = { href: string; label: string; slug?: string; icon?: "flame" | "ticket" | "store" };
+
+const FIXED = { flame: Flame, ticket: Ticket, store: Store };
+
+/** Fileira de "verticais" com ícone redondo, como as abas de produtos de um site de viagens. */
+export function VerticalNav({ items }: { items: Item[] }) {
+  return <NavList items={items} path={usePathname()} />;
+}
+
+/** Mesma fileira sem item ativo, mostrada enquanto o endereço da página carrega. */
+export function NavList({ items, path }: { items: Item[]; path: string }) {
+  return (
+    <nav aria-label="Seções do site" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden">
+      {items.map((it) => {
+        const active = it.href === "/" ? path === "/" : path.startsWith(it.href);
+        const Icon = it.icon ? FIXED[it.icon] : null;
+        return (
+          <Link
+            key={it.href}
+            href={it.href}
+            aria-current={active ? "page" : undefined}
+            className="group flex w-20 shrink-0 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white/90 hover:text-white"
+          >
+            <span
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                active ? "bg-white text-marca shadow" : "bg-white/15 text-white group-hover:bg-white/25"
+              }`}
+            >
+              {Icon ? <Icon className="h-5 w-5" aria-hidden /> : <CategoryIcon slug={it.slug ?? ""} className="h-5 w-5" />}
+            </span>
+            <span className={`leading-tight ${active ? "font-bold text-white" : ""}`}>{it.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
