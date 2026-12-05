@@ -53,3 +53,9 @@ alter table public.clicks enable row level security;
 drop policy if exists "ofertas ativas sao publicas" on public.offers;
 create policy "ofertas ativas sao publicas" on public.offers
   for select using (active);
+
+-- Permissões explícitas (projetos novos podem não liberar tabelas novas para a API automaticamente).
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.offers to anon, authenticated;
+grant all on public.offers, public.clicks to service_role;
+grant usage, select on all sequences in schema public to service_role;
