@@ -39,7 +39,7 @@ async function OfferTable() {
                 <a href={`/oferta/${o.id}`} target="_blank" className="hover:underline">{o.title}</a>
               </td>
               <td className="p-2">{o.store_name}</td>
-              <td className="p-2">{formatPrice(o.price)}</td>
+              <td className="p-2">{o.price == null ? "—" : formatPrice(o.price)}</td>
               <td className="p-2">{o.manual ? "Manual" : "Automática"}</td>
               <td className="p-2">
                 {o.active ? "Ativa" : "Pausada"}

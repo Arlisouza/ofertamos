@@ -5,8 +5,8 @@ export function formatPrice(value: number): string {
 }
 
 /** Desconto em %, arredondado. Retorna null se não houver preço antigo maior. */
-export function discountPercent(price: number, oldPrice: number | null): number | null {
-  if (!oldPrice || oldPrice <= price) return null;
+export function discountPercent(price: number | null, oldPrice: number | null): number | null {
+  if (price == null || !oldPrice || oldPrice <= price) return null;
   return Math.round(((oldPrice - price) / oldPrice) * 100);
 }
 

@@ -28,7 +28,7 @@ O site roda no **Cloud Run** (região São Paulo, `southamerica-east1`). A cada 
 `main`, o **Cloud Build** gera uma nova versão e publica sozinho (`cloudbuild.yaml`).
 
 1. **Supabase**: crie um projeto grátis em supabase.com. No SQL Editor, cole e rode
-   `supabase/migrations/0001_ofertas.sql`. Em Project Settings > API, copie a URL, a
+   os arquivos de `supabase/migrations/`, em ordem. Em Project Settings > API, copie a URL, a
    `anon key` e a `service_role key`.
 2. **Google Cloud**: no projeto, ative as APIs Cloud Run, Cloud Build e Artifact Registry.
    Crie um repositório no Artifact Registry chamado `ofertamos` (formato Docker, região
@@ -56,8 +56,11 @@ um aviso no topo.
 ## Painel
 
 `/admin`, protegido pela senha `ADMIN_PASSWORD` (o usuário pode ser qualquer um).
-Cole o link de afiliado, clique em "Preencher" para puxar título, foto e preço da página, confira
-e publique.
+Cole o link de afiliado e preencha título, preço e foto à mão. O site não lê as páginas das lojas
+automaticamente, porque os programas de afiliados proíbem raspagem.
+
+Amazon: enquanto a Creators API não estiver liberada, as ofertas saem sem preço e sem foto, com o
+botão "Ver preço na Amazon" (regra do Programa de Associados).
 
 ## O que buscar em cada loja
 

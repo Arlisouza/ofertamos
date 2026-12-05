@@ -11,7 +11,8 @@ export interface Offer {
   source: Source;
   external_id: string;
   title: string;
-  price: number;
+  /** null = loja que não permite mostrar preço sem API (Amazon). */
+  price: number | null;
   old_price: number | null;
   image_url: string | null;
   store_name: string;

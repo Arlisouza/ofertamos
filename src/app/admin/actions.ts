@@ -7,7 +7,6 @@ import { isAdminAuthorization } from "@/lib/admin-auth";
 import { categorize, detectSource, getCategory, STORE_NAMES, slugify } from "@/lib/catalog";
 import { parsePrice } from "@/lib/format";
 import { OFFERS_TAG } from "@/lib/offers";
-import { previewLink, type LinkPreview } from "@/lib/og-preview";
 import { getAdminClient } from "@/lib/supabase";
 
 async function requireAdmin() {
@@ -18,15 +17,6 @@ async function requireAdmin() {
 export interface FormState {
   ok: boolean;
   message: string;
-}
-
-export async function previewAction(url: string): Promise<LinkPreview> {
-  await requireAdmin();
-  try {
-    return await previewLink(url);
-  } catch {
-    return { source: detectSource(url), title: null, image: null, price: null };
-  }
 }
 
 export async function createOfferAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -41,7 +31,9 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
   if (!/^https:\/\//.test(affiliateUrl)) return { ok: false, message: "Cole o link de afiliado completo (https://...)." };
   if (!source) return { ok: false, message: "Esse link não é de uma loja conhecida (Mercado Livre, Magalu, Amazon, Shopee, AliExpress)." };
   if (!title) return { ok: false, message: "Informe o título da oferta." };
-  if (!price) return { ok: false, message: "Informe o preço." };
+  // Amazon sem API: não pode mostrar preço nem guardar imagem (regras do Associados).
+  const isAmazon = source === "amazon";
+  if (!price && !isAmazon) return { ok: false, message: "Informe o preço." };
 
   const categoryInput = String(form.get("category") ?? "");
   const category = getCategory(categoryInput)?.slug ?? categorize(title);
@@ -54,9 +46,9 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
         source,
         external_id: createHash("sha1").update(affiliateUrl).digest("hex").slice(0, 20),
         title,
-        price,
-        old_price: oldPrice && oldPrice > price ? oldPrice : null,
-        image_url: String(form.get("image_url") ?? "").trim() || null,
+        price: isAmazon ? null : price,
+        old_price: !isAmazon && price && oldPrice && oldPrice > price ? oldPrice : null,
+        image_url: isAmazon ? null : String(form.get("image_url") ?? "").trim() || null,
         store_name: storeName,
         store_slug: slugify(storeName),
         category_slug: category,

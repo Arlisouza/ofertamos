@@ -77,6 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               disponibilidade podem mudar a qualquer momento: confira sempre na loja antes de
               comprar.
             </p>
+            <p>Como Associado da Amazon, ganho com compras qualificadas.</p>
             <p className="flex gap-4">
               <Link href="/sobre" className="hover:underline">
                 Sobre e transparência

@@ -140,7 +140,7 @@ export async function listOffersForAdmin(limit = 100): Promise<Offer[]> {
 function normalize(row: Record<string, unknown>): Offer {
   return {
     ...(row as unknown as Offer),
-    price: Number(row.price),
+    price: row.price == null ? null : Number(row.price),
     old_price: row.old_price == null ? null : Number(row.old_price),
     commission_rate: row.commission_rate == null ? null : Number(row.commission_rate),
   };

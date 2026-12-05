@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { discountPercent, formatPrice } from "@/lib/format";
+import { hidesPrice } from "@/lib/store-label";
 import type { Offer } from "@/lib/types";
+import { StoreButton } from "./StoreButton";
 
 export function OfferImage({ offer, className }: { offer: Offer; className?: string }) {
   if (!offer.image_url) {
@@ -26,7 +28,8 @@ export function OfferImage({ offer, className }: { offer: Offer; className?: str
 }
 
 export function OfferCard({ offer }: { offer: Offer }) {
-  const discount = discountPercent(offer.price, offer.old_price);
+  const noPrice = hidesPrice(offer);
+  const discount = noPrice ? null : discountPercent(offer.price, offer.old_price);
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md">
       <Link href={`/oferta/${offer.id}`} className="relative block">
@@ -51,21 +54,19 @@ export function OfferCard({ offer }: { offer: Offer }) {
           {offer.old_price && discount ? (
             <div className="text-xs text-zinc-400 line-through">{formatPrice(offer.old_price)}</div>
           ) : null}
-          <div className="text-lg font-bold text-zinc-900">{formatPrice(offer.price)}</div>
+          {noPrice || offer.price == null ? null : (
+            <div className="text-lg font-bold text-zinc-900">{formatPrice(offer.price)}</div>
+          )}
           {offer.coupon_code ? (
             <div className="mt-1 text-xs text-emerald-700">
               Cupom: <strong>{offer.coupon_code}</strong>
             </div>
           ) : null}
         </div>
-        <a
-          href={`/ir/${offer.id}`}
-          target="_blank"
-          rel="sponsored nofollow noopener"
+        <StoreButton
+          offer={offer}
           className="mt-2 rounded-lg bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
-        >
-          Ver oferta
-        </a>
+        />
       </div>
     </article>
   );
