@@ -19,6 +19,11 @@ Feito com Next.js 16 + Supabase (Postgres). Hospedagem: Google Cloud Run.
 Ofertas automáticas que somem da loja por 48 horas são pausadas sozinhas. Ofertas manuais só
 saem do ar quando você pausa no painel.
 
+**Busca:** a página `/busca` mostra primeiro as ofertas do banco (com filtro por loja) e, abaixo,
+resultados ao vivo do catálogo inteiro da Shopee e do AliExpress, direto das APIs oficiais (guardados
+em cache por algumas horas por termo). Mercado Livre, Magalu e Amazon só aparecem com as ofertas
+cadastradas, porque não têm API de busca para afiliados.
+
 Todo clique em "Ver oferta" passa por `/ir/<id>`, que conta o clique e redireciona para o link
 de afiliado.
 

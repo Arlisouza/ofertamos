@@ -53,41 +53,50 @@ async function shopeeRequest<T>(query: string): Promise<T> {
   return json.data as T;
 }
 
+/** Busca produtos na Shopee por palavra-chave (usada na sincronização e na busca ao vivo). */
+export async function searchShopee(
+  keyword: string,
+  limit: number,
+  minDiscount = 0,
+  sortType = 2, // 1 = relevância, 2 = mais vendidos
+): Promise<OfferInput[]> {
+  const query = `{
+    productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: ${sortType}, page: 1, limit: ${limit}) {
+      nodes { itemId productName priceMin priceMax priceDiscountRate imageUrl offerLink productLink commissionRate shopName }
+    }
+  }`;
+  const data = await shopeeRequest<{ productOfferV2: { nodes: ShopeeNode[] } }>(query);
+  const offers: OfferInput[] = [];
+  for (const n of data.productOfferV2.nodes) {
+    const price = parsePrice(n.priceMin);
+    if (!price || !n.offerLink) continue;
+    const rate = n.priceDiscountRate ?? 0;
+    if (rate < minDiscount) continue;
+    const oldPrice = rate > 0 && rate < 100 ? Math.round((price / (1 - rate / 100)) * 100) / 100 : null;
+    offers.push({
+      source: "shopee",
+      external_id: String(n.itemId),
+      title: n.productName,
+      price,
+      old_price: oldPrice,
+      image_url: n.imageUrl || null,
+      store_name: "Shopee",
+      store_slug: "shopee",
+      category_slug: categorize(n.productName),
+      affiliate_url: n.offerLink,
+      product_url: n.productLink || null,
+      commission_rate: n.commissionRate ? Number(n.commissionRate) : null,
+      coupon_code: null,
+    });
+  }
+  return offers;
+}
+
 export async function fetchShopeeOffers(): Promise<OfferInput[]> {
   const { keywords, perKeyword, minDiscount } = SYNC_CONFIG.shopee;
   const offers = new Map<string, OfferInput>();
-
   for (const keyword of keywords) {
-    // sortType 2 = mais vendidos
-    const query = `{
-      productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: 2, page: 1, limit: ${perKeyword}) {
-        nodes { itemId productName priceMin priceMax priceDiscountRate imageUrl offerLink productLink commissionRate shopName }
-      }
-    }`;
-    const data = await shopeeRequest<{ productOfferV2: { nodes: ShopeeNode[] } }>(query);
-
-    for (const n of data.productOfferV2.nodes) {
-      const price = parsePrice(n.priceMin);
-      if (!price || !n.offerLink) continue;
-      const rate = n.priceDiscountRate ?? 0;
-      if (rate < minDiscount) continue;
-      const oldPrice = rate > 0 && rate < 100 ? Math.round((price / (1 - rate / 100)) * 100) / 100 : null;
-      offers.set(String(n.itemId), {
-        source: "shopee",
-        external_id: String(n.itemId),
-        title: n.productName,
-        price,
-        old_price: oldPrice,
-        image_url: n.imageUrl || null,
-        store_name: "Shopee",
-        store_slug: "shopee",
-        category_slug: categorize(n.productName),
-        affiliate_url: n.offerLink,
-        product_url: n.productLink || null,
-        commission_rate: n.commissionRate ? Number(n.commissionRate) : null,
-        coupon_code: null,
-      });
-    }
+    for (const o of await searchShopee(keyword, perKeyword, minDiscount)) offers.set(o.external_id, o);
   }
   return [...offers.values()];
 }

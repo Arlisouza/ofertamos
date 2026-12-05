@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { discountPercent, formatPrice } from "@/lib/format";
-import { hidesPrice } from "@/lib/store-label";
-import type { Offer } from "@/lib/types";
+import { hidesPrice, storeButtonLabel } from "@/lib/store-label";
+import type { Offer, OfferInput } from "@/lib/types";
 import { StoreButton } from "./StoreButton";
 
-export function OfferImage({ offer, className }: { offer: Offer; className?: string }) {
+export function OfferImage({
+  offer,
+  className,
+}: {
+  offer: Pick<Offer, "image_url" | "title">;
+  className?: string;
+}) {
   if (!offer.image_url) {
     return (
       <div
@@ -92,5 +98,42 @@ export function GridSkeleton() {
         <div key={i} className="aspect-[3/5] animate-pulse rounded-xl bg-zinc-100" />
       ))}
     </div>
+  );
+}
+
+/** Produto vindo da busca ao vivo na API da loja (não fica salvo no banco). */
+export function LiveOfferCard({ offer }: { offer: OfferInput }) {
+  const discount = discountPercent(offer.price, offer.old_price);
+  return (
+    <article className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div className="relative">
+        <OfferImage offer={offer} className="aspect-square w-full" />
+        {discount ? (
+          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+            -{discount}%
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">{offer.store_name}</span>
+        <p className="line-clamp-2 text-sm font-medium text-zinc-900">{offer.title}</p>
+        <div className="mt-auto">
+          {offer.old_price && discount ? (
+            <div className="text-xs text-zinc-400 line-through">{formatPrice(offer.old_price)}</div>
+          ) : null}
+          {offer.price != null ? (
+            <div className="text-lg font-bold text-zinc-900">{formatPrice(offer.price)}</div>
+          ) : null}
+        </div>
+        <a
+          href={offer.affiliate_url}
+          target="_blank"
+          rel="sponsored nofollow noopener"
+          className="mt-2 rounded-lg bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
+        >
+          {storeButtonLabel(offer)}
+        </a>
+      </div>
+    </article>
   );
 }
