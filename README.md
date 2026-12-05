@@ -24,8 +24,9 @@ resultados ao vivo do catálogo inteiro da Shopee e do AliExpress, direto das AP
 em cache por algumas horas por termo). Mercado Livre, Magalu e Amazon só aparecem com as ofertas
 cadastradas, porque não têm API de busca para afiliados.
 
-Todo clique em "Ver oferta" passa por `/ir/<id>`, que conta o clique e redireciona para o link
-de afiliado.
+Os botões dizem a loja de destino ("Ver no Mercado Livre", "Ver na Shopee"...) e levam direto ao
+link de afiliado; o clique é contado em segundo plano (`/api/clique/<id>`). O endereço `/ir/<id>`
+também conta e redireciona, para usar em Telegram e WhatsApp.
 
 ## Colocar no ar no Google Cloud (passo a passo)
 
