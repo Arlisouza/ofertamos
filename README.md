@@ -3,7 +3,7 @@
 Site de ofertas com links de afiliado: reúne promoções da Shopee, AliExpress, lojas da Awin,
 Mercado Livre, Magalu e Amazon em um só lugar.
 
-Feito com Next.js 16 + Supabase (Postgres). Hospedagem recomendada: Vercel.
+Feito com Next.js 16 + Supabase (Postgres). Hospedagem: Google Cloud Run.
 
 ## Como as ofertas entram no site
 
@@ -22,21 +22,33 @@ saem do ar quando você pausa no painel.
 Todo clique em "Ver oferta" passa por `/ir/<id>`, que conta o clique e redireciona para o link
 de afiliado.
 
-## Colocar no ar (passo a passo)
+## Colocar no ar no Google Cloud (passo a passo)
+
+O site roda no **Cloud Run** (região São Paulo, `southamerica-east1`). A cada push na branch
+`main`, o **Cloud Build** gera uma nova versão e publica sozinho (`cloudbuild.yaml`).
 
 1. **Supabase**: crie um projeto grátis em supabase.com. No SQL Editor, cole e rode
    `supabase/migrations/0001_ofertas.sql`. Em Project Settings > API, copie a URL, a
    `anon key` e a `service_role key`.
-2. **Vercel**: em vercel.com, "Add New Project" e importe este repositório. Em Environment
-   Variables, cadastre as variáveis de `.env.example`. Faça o deploy.
-3. **Domínio**: na Vercel, em Settings > Domains, adicione `ofertamos.com.br` e siga as
-   instruções de DNS no seu registrador.
-4. **Sincronização automática**: neste repositório do GitHub, em Settings > Secrets and
+2. **Google Cloud**: no projeto, ative as APIs Cloud Run, Cloud Build e Artifact Registry.
+   Crie um repositório no Artifact Registry chamado `ofertamos` (formato Docker, região
+   `southamerica-east1`).
+3. **Gatilho de deploy**: em Cloud Build > Gatilhos, conecte este repositório do GitHub e crie
+   um gatilho para push na branch `main`, usando o arquivo `cloudbuild.yaml`. Em variáveis de
+   substituição, preencha `_SUPABASE_URL` e `_SUPABASE_ANON_KEY`. A conta de serviço do Cloud
+   Build precisa dos papéis "Cloud Run Admin" e "Service Account User".
+4. **Primeiro deploy**: rode o gatilho uma vez. Depois, em Cloud Run > ofertamos > Editar e
+   implantar nova revisão > Variáveis, cadastre as variáveis secretas de `.env.example`
+   (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`,
+   `CRON_SECRET` e as das lojas). Elas ficam guardadas nos próximos deploys.
+5. **Domínio**: em Cloud Run > Gerenciar domínios personalizados, adicione
+   `ofertamos.com.br` e configure o DNS no seu registrador.
+6. **Sincronização automática**: neste repositório do GitHub, em Settings > Secrets and
    variables > Actions, crie `SITE_URL` (ex.: `https://ofertamos.com.br`) e `CRON_SECRET`
-   (o mesmo valor cadastrado na Vercel). O workflow `.github/workflows/sync.yml` chama o site
-   de hora em hora.
-5. **Credenciais das lojas**: à medida que os cadastros de afiliado forem aprovados, preencha
-   as variáveis da Shopee, AliExpress e Awin na Vercel e faça um novo deploy.
+   (o mesmo valor do Cloud Run). O workflow `.github/workflows/sync.yml` chama o site de hora
+   em hora.
+
+O site também roda na Vercel sem mudanças, se preferir.
 
 Sem o Supabase configurado, o site roda em **modo demonstração**, com ofertas de exemplo e
 um aviso no topo.

@@ -1,0 +1,33 @@
+# Build e deploy no Cloud Run a cada push na branch main (via gatilho do Cloud Build).
+# No gatilho, preencha as variáveis de substituição _SUPABASE_URL e _SUPABASE_ANON_KEY.
+substitutions:
+  _REGION: southamerica-east1
+  _SERVICE: ofertamos
+  _SUPABASE_URL: ""
+  _SUPABASE_ANON_KEY: ""
+  _SITE_URL: https://ofertamos.com.br
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg=SUPABASE_URL=${_SUPABASE_URL}
+      - --build-arg=SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY}
+      - --build-arg=NEXT_PUBLIC_SITE_URL=${_SITE_URL}
+      - -t=${_REGION}-docker.pkg.dev/$PROJECT_ID/ofertamos/site:$SHORT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/ofertamos/site:$SHORT_SHA"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/ofertamos/site:$SHORT_SHA
+      - --region=${_REGION}
+      - --allow-unauthenticated
+      - --port=8080
+
+options:
+  logging: CLOUD_LOGGING_ONLY
