@@ -1,0 +1,71 @@
+import { formatPrice } from "@/lib/format";
+import { listOffersForAdmin } from "@/lib/offers";
+import { isDemoMode } from "@/lib/supabase";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { OfferForm } from "./OfferForm";
+import { OfferRowActions } from "./OfferRowActions";
+
+export const metadata = { title: "Painel", robots: { index: false, follow: false } };
+
+async function OfferTable() {
+  await connection();
+  if (isDemoMode || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return (
+      <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+        Configure o Supabase (SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY) para
+        cadastrar e ver ofertas.
+      </p>
+    );
+  }
+  const offers = await listOffersForAdmin(150);
+  return (
+    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <table className="w-full text-sm">
+        <thead className="bg-zinc-50 text-left text-xs uppercase text-zinc-500">
+          <tr>
+            <th className="p-2">Oferta</th>
+            <th className="p-2">Loja</th>
+            <th className="p-2">Preço</th>
+            <th className="p-2">Origem</th>
+            <th className="p-2">Status</th>
+            <th className="p-2" />
+          </tr>
+        </thead>
+        <tbody>
+          {offers.map((o) => (
+            <tr key={o.id} className="border-t border-zinc-100">
+              <td className="max-w-xs truncate p-2">
+                <a href={`/oferta/${o.id}`} target="_blank" className="hover:underline">{o.title}</a>
+              </td>
+              <td className="p-2">{o.store_name}</td>
+              <td className="p-2">{formatPrice(o.price)}</td>
+              <td className="p-2">{o.manual ? "Manual" : "Automática"}</td>
+              <td className="p-2">
+                {o.active ? "Ativa" : "Pausada"}
+                {o.featured ? " · Destaque" : ""}
+              </td>
+              <td className="p-2">
+                <OfferRowActions id={o.id} active={o.active} featured={o.featured} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+      <OfferForm />
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Ofertas</h2>
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-zinc-100" />}>
+          <OfferTable />
+        </Suspense>
+      </section>
+    </div>
+  );
+}

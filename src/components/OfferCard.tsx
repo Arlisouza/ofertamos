@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { discountPercent, formatPrice } from "@/lib/format";
+import type { Offer } from "@/lib/types";
+
+export function OfferImage({ offer, className }: { offer: Offer; className?: string }) {
+  if (!offer.image_url) {
+    return (
+      <div
+        className={`flex items-center justify-center bg-orange-50 text-4xl text-orange-300 ${className ?? ""}`}
+        aria-hidden
+      >
+        %
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- imagens vêm de muitas lojas diferentes
+    <img
+      src={offer.image_url}
+      alt={offer.title}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      className={`object-contain bg-white ${className ?? ""}`}
+    />
+  );
+}
+
+export function OfferCard({ offer }: { offer: Offer }) {
+  const discount = discountPercent(offer.price, offer.old_price);
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm transition hover:shadow-md">
+      <Link href={`/oferta/${offer.id}`} className="relative block">
+        <OfferImage offer={offer} className="aspect-square w-full" />
+        {discount ? (
+          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+            -{discount}%
+          </span>
+        ) : null}
+      </Link>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+          {offer.store_name}
+        </span>
+        <Link
+          href={`/oferta/${offer.id}`}
+          className="line-clamp-2 text-sm font-medium text-zinc-900 group-hover:text-orange-600"
+        >
+          {offer.title}
+        </Link>
+        <div className="mt-auto">
+          {offer.old_price && discount ? (
+            <div className="text-xs text-zinc-400 line-through">{formatPrice(offer.old_price)}</div>
+          ) : null}
+          <div className="text-lg font-bold text-zinc-900">{formatPrice(offer.price)}</div>
+          {offer.coupon_code ? (
+            <div className="mt-1 text-xs text-emerald-700">
+              Cupom: <strong>{offer.coupon_code}</strong>
+            </div>
+          ) : null}
+        </div>
+        <a
+          href={`/ir/${offer.id}`}
+          target="_blank"
+          rel="sponsored nofollow noopener"
+          className="mt-2 rounded-lg bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-orange-600"
+        >
+          Ver oferta
+        </a>
+      </div>
+    </article>
+  );
+}
+
+export function OfferGrid({ offers, empty }: { offers: Offer[]; empty?: string }) {
+  if (offers.length === 0) {
+    return <p className="py-12 text-center text-zinc-500">{empty ?? "Nenhuma oferta encontrada."}</p>;
+  }
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {offers.map((o) => (
+        <OfferCard key={o.id} offer={o} />
+      ))}
+    </div>
+  );
+}
+
+export function GridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {Array.from({ length: 10 }, (_, i) => (
+        <div key={i} className="aspect-[3/5] animate-pulse rounded-xl bg-zinc-100" />
+      ))}
+    </div>
+  );
+}
