@@ -1,0 +1,1 @@
+Hosting do Firebase: tudo é encaminhado ao Cloud Run.
