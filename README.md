@@ -41,7 +41,7 @@ O site roda no **Cloud Run** (região São Paulo, `southamerica-east1`). A cada 
    `southamerica-east1`).
 3. **Gatilho de deploy**: em Cloud Build > Gatilhos, conecte este repositório do GitHub e crie
    um gatilho para push na branch `main`, usando o arquivo `cloudbuild.yaml`. Em variáveis de
-   substituição, preencha `_SUPABASE_URL` e `_SUPABASE_ANON_KEY`. A conta de serviço do Cloud
+   substituição, preencha `_SUPABASE_URL` e `_SUPABASE_ANON_KEY` (opcionais: `_CONTACT_EMAIL`, `_TELEGRAM_URL`, `_WHATSAPP_URL`, `_INSTAGRAM_URL`, que ligam os botões de comunidade). A conta de serviço do Cloud
    Build precisa dos papéis "Cloud Run Admin" e "Service Account User".
 4. **Primeiro deploy**: rode o gatilho uma vez. Depois, em Cloud Run > ofertamos > Editar e
    implantar nova revisão > Variáveis, cadastre as variáveis secretas de `.env.example`

@@ -14,7 +14,7 @@ export function OfferImage({
   if (!offer.image_url) {
     return (
       <div
-        className={`flex items-center justify-center bg-destaque/20 text-4xl text-marca/40 ${className ?? ""}`}
+        className={`flex items-center justify-center bg-destaque/15 text-5xl font-extrabold text-marca/30 ${className ?? ""}`}
         aria-hidden
       >
         %
@@ -135,5 +135,31 @@ export function LiveOfferCard({ offer }: { offer: OfferInput }) {
         </a>
       </div>
     </article>
+  );
+}
+
+/** Linha de ofertas: rola para o lado no celular, grade de 5 no computador. */
+export function OfferRow({ offers, empty }: { offers: Offer[]; empty?: string }) {
+  if (offers.length === 0) {
+    return <p className="rounded-xl bg-white py-8 text-center text-sm text-zinc-500">{empty ?? "Em breve, novas ofertas aqui."}</p>;
+  }
+  return (
+    <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
+      {offers.map((o) => (
+        <div key={o.id} className="w-44 shrink-0 snap-start sm:w-52 lg:w-auto">
+          <OfferCard offer={o} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function RowSkeleton() {
+  return (
+    <div className="flex gap-3 overflow-hidden lg:grid lg:grid-cols-5">
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className="aspect-[3/5] w-44 shrink-0 animate-pulse rounded-xl bg-zinc-100 sm:w-52 lg:w-auto" />
+      ))}
+    </div>
   );
 }

@@ -1,9 +1,10 @@
+import { Prose } from "@/components/Prose";
+
 export const metadata = { title: "Política de privacidade" };
 
 export default function PrivacyPage() {
   return (
-    <article className="max-w-2xl space-y-4 text-zinc-700">
-      <h1 className="text-2xl font-bold text-zinc-900">Política de privacidade</h1>
+    <Prose title="Política de privacidade">
       <p>
         O Ofertamos não pede cadastro e não coleta dados pessoais como nome, e-mail ou CPF.
       </p>
@@ -24,6 +25,6 @@ export default function PrivacyPage() {
           .
         </p>
       ) : null}
-    </article>
+    </Prose>
   );
 }

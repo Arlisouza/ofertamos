@@ -10,6 +10,7 @@ export interface OfferQuery {
   category?: string;
   search?: string;
   featured?: boolean;
+  withCoupon?: boolean;
   limit?: number;
 }
 
@@ -29,6 +30,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
         (!query.store || o.store_slug === query.store) &&
         (!query.category || o.category_slug === query.category) &&
         (!query.featured || o.featured) &&
+        (!query.withCoupon || Boolean(o.coupon_code)) &&
         (!search || o.title.toLowerCase().includes(search)),
     ).slice(0, limit);
   }
@@ -43,6 +45,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   if (query.store) q = q.eq("store_slug", query.store);
   if (query.category) q = q.eq("category_slug", query.category);
   if (query.featured) q = q.eq("featured", true);
+  if (query.withCoupon) q = q.not("coupon_code", "is", null);
   if (query.search) {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
   }
@@ -50,6 +53,20 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   const { data, error } = await q;
   if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
   return (data ?? []).map(normalize);
+}
+
+/** Ofertas com maior desconto em %, entre as mais recentes. */
+export async function listTopDiscounts(limit = 10): Promise<Offer[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(OFFERS_TAG);
+  const recent = await listOffers({ limit: 300 });
+  const pct = (o: Offer) =>
+    o.price != null && o.old_price && o.old_price > o.price ? (o.old_price - o.price) / o.old_price : 0;
+  return recent
+    .filter((o) => pct(o) > 0)
+    .sort((a, b) => pct(b) - pct(a))
+    .slice(0, limit);
 }
 
 export async function getOffer(id: string): Promise<Offer | null> {
