@@ -50,9 +50,11 @@ steps:
         A="https://firebasehosting.googleapis.com/v1beta1/sites/${_FIREBASE_SITE}"
         T=$$(gcloud auth print-access-token)
         H=(-H "Authorization: Bearer $$T" -H "Content-Type: application/json" -H "x-goog-user-project: $PROJECT_ID")
-        V=$$(curl -sf -X POST "$${H[@]}" "$$A/versions" -d '{"config":{"rewrites":[{"glob":"**","run":{"serviceId":"${_SERVICE}","region":"${_REGION}"}}]}}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["name"])')
-        curl -sf -X PATCH "$${H[@]}" "https://firebasehosting.googleapis.com/v1beta1/$$V?update_mask=status" -d '{"status":"FINALIZED"}' > /dev/null
-        curl -sf -X POST "$${H[@]}" "$$A/releases?versionName=$$V" > /dev/null
+        R=$$(curl -s -X POST "$${H[@]}" "$$A/versions" -d '{"config":{"rewrites":[{"glob":"**","run":{"serviceId":"${_SERVICE}","region":"${_REGION}"}}]}}')
+        echo "$$R"
+        V=$$(echo "$$R" | python3 -c 'import sys,json;print(json.load(sys.stdin)["name"])')
+        curl -s -X PATCH "$${H[@]}" "https://firebasehosting.googleapis.com/v1beta1/$$V?update_mask=status" -d '{"status":"FINALIZED"}'
+        curl -s -X POST "$${H[@]}" "$$A/releases?versionName=$$V"
         echo "Firebase Hosting publicado: $$V"
 
 options:
