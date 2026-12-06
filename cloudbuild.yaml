@@ -12,6 +12,8 @@ substitutions:
   _TELEGRAM_URL: ""
   _WHATSAPP_URL: ""
   _INSTAGRAM_URL: ""
+  # "1" mostra só a tela "em breve" (o /admin continua funcionando). Troque para "0" no gatilho para lançar.
+  _EM_BREVE: "1"
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -39,7 +41,7 @@ steps:
       - --allow-unauthenticated
       - --port=8080
       # Mantém as outras variáveis (chaves secretas cadastradas no console do Cloud Run).
-      - --update-env-vars=SUPABASE_URL=${_SUPABASE_URL},SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY}
+      - --update-env-vars=SUPABASE_URL=${_SUPABASE_URL},SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY},EM_BREVE=${_EM_BREVE}
 
   # Firebase Hosting na frente do Cloud Run (dominio proprio). Publica a regra que manda tudo ao servico.
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
