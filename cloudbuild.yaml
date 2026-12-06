@@ -37,6 +37,8 @@ steps:
       - --region=${_REGION}
       - --allow-unauthenticated
       - --port=8080
+      # Mantém as outras variáveis (chaves secretas cadastradas no console do Cloud Run).
+      - --update-env-vars=SUPABASE_URL=${_SUPABASE_URL},SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY}
 
 options:
   logging: CLOUD_LOGGING_ONLY
