@@ -7,6 +7,7 @@ substitutions:
   _SUPABASE_URL: ""
   _SUPABASE_ANON_KEY: ""
   _SITE_URL: https://ofertamos.com.br
+  _FIREBASE_SITE: ofertamos-41bd4
   _CONTACT_EMAIL: ""
   _TELEGRAM_URL: ""
   _WHATSAPP_URL: ""
@@ -39,6 +40,20 @@ steps:
       - --port=8080
       # Mantém as outras variáveis (chaves secretas cadastradas no console do Cloud Run).
       - --update-env-vars=SUPABASE_URL=${_SUPABASE_URL},SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY}
+
+  # Firebase Hosting na frente do Cloud Run (dominio proprio). Publica a regra que manda tudo ao servico.
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        A="https://firebasehosting.googleapis.com/v1beta1/sites/${_FIREBASE_SITE}"
+        T=$$(gcloud auth print-access-token)
+        H=(-H "Authorization: Bearer $$T" -H "Content-Type: application/json" -H "x-goog-user-project: $PROJECT_ID")
+        V=$$(curl -sf -X POST "$${H[@]}" "$$A/versions" -d '{"config":{"rewrites":[{"glob":"**","run":{"serviceId":"${_SERVICE}","region":"${_REGION}"}}]}}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["name"])')
+        curl -sf -X PATCH "$${H[@]}" "https://firebasehosting.googleapis.com/v1beta1/$$V?update_mask=status" -d '{"status":"FINALIZED"}' > /dev/null
+        curl -sf -X POST "$${H[@]}" "$$A/releases?versionName=$$V" > /dev/null
+        echo "Firebase Hosting publicado: $$V"
 
 options:
   logging: CLOUD_LOGGING_ONLY
