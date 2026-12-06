@@ -5,6 +5,37 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OfferForm } from "./OfferForm";
 import { OfferRowActions } from "./OfferRowActions";
+import { mlConnectionStatus } from "@/lib/sources/mercadolivre";
+
+async function MercadoLivreStatus() {
+  await connection();
+  if (isDemoMode || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const status = await mlConnectionStatus().catch(() => "desconectado" as const);
+  const box = "rounded-xl border p-3 text-sm";
+  if (status === "sem-chaves") {
+    return (
+      <p className={`${box} border-amber-200 bg-amber-50 text-amber-900`}>
+        Mercado Livre: cadastre ML_CLIENT_ID e ML_CLIENT_SECRET no Cloud Run para ativar o
+        preenchimento automático.
+      </p>
+    );
+  }
+  if (status === "conectado") {
+    return (
+      <p className={`${box} border-emerald-200 bg-emerald-50 text-emerald-800`}>
+        Mercado Livre conectado: cole o link de afiliado e use &ldquo;Preencher pelo Mercado Livre&rdquo;.
+      </p>
+    );
+  }
+  return (
+    <p className={`${box} border-zinc-200 bg-white`}>
+      Mercado Livre ainda não conectado.{" "}
+      <a href="/admin/mercadolivre/conectar" className="font-semibold text-marca hover:underline">
+        Conectar minha conta
+      </a>
+    </p>
+  );
+}
 
 export const metadata = { title: "Painel", robots: { index: false, follow: false } };
 
@@ -59,7 +90,12 @@ async function OfferTable() {
 export default function AdminPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-      <OfferForm />
+      <div className="space-y-3">
+        <Suspense>
+          <MercadoLivreStatus />
+        </Suspense>
+        <OfferForm />
+      </div>
       <section>
         <h2 className="mb-3 text-lg font-semibold">Ofertas</h2>
         <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-zinc-100" />}>

@@ -82,3 +82,37 @@ export async function setActiveAction(id: string, active: boolean) {
 export async function setFeaturedAction(id: string, featured: boolean) {
   await updateOffer(id, { featured });
 }
+
+export interface PrefillState {
+  ok: boolean;
+  message: string;
+  title?: string;
+  price?: string;
+  oldPrice?: string;
+  imageUrl?: string;
+}
+
+const brl = (n: number | null) => (n == null ? "" : n.toFixed(2).replace(".", ","));
+
+/** Preenche título, preço e foto de um link do Mercado Livre pela API oficial. */
+export async function prefillMercadoLivreAction(affiliateUrl: string): Promise<PrefillState> {
+  await requireAdmin();
+  const url = affiliateUrl.trim();
+  if (detectSource(url) !== "mercadolivre") {
+    return { ok: false, message: "O preenchimento automático funciona só com links do Mercado Livre." };
+  }
+  try {
+    const { mlPrefill } = await import("@/lib/sources/mercadolivre");
+    const d = await mlPrefill(url);
+    return {
+      ok: true,
+      message: "Dados trazidos do Mercado Livre. Confira e publique.",
+      title: d.title,
+      price: brl(d.price),
+      oldPrice: d.oldPrice && d.price && d.oldPrice > d.price ? brl(d.oldPrice) : "",
+      imageUrl: d.imageUrl ?? "",
+    };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Não foi possível buscar os dados." };
+  }
+}
