@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 export const metadata = {
   title: "Cupons de desconto",
-  description: "Cupons de desconto válidos da Shopee, Mercado Livre, Amazon, Magalu, AliExpress e mais.",
+  description: "Cupons de desconto válidos do AliExpress e de outras lojas parceiras.",
 };
 
 async function CouponOffers() {

@@ -6,15 +6,14 @@ export default function AboutPage() {
   return (
     <Prose title="Sobre o Ofertamos" intro="Sempre o melhor preço, sem perder tempo.">
       <p>
-        O Ofertamos reúne promoções de grandes lojas online, como Shopee, Mercado Livre, Amazon,
-        Magalu e AliExpress, para você encontrar o melhor preço sem precisar visitar cada site.
+        O Ofertamos reúne promoções de lojas online, começando pelo AliExpress, para você encontrar
+        o melhor preço sem precisar visitar cada site. Em breve, outras lojas.
       </p>
       <h2>Transparência</h2>
       <p>
         Participamos dos programas de afiliados dessas lojas. Quando você clica em uma oferta e
         compra, a loja pode nos pagar uma comissão. Isso não muda o preço que você paga.
       </p>
-      <p>Como Associado da Amazon, ganho com compras qualificadas.</p>
       <h2>Preços</h2>
       <p>
         Atualizamos as ofertas várias vezes ao dia, mas as lojas podem mudar preço e estoque a

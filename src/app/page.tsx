@@ -19,7 +19,7 @@ const SLIDES: Slide[] = [
     tag: SITE.slogan,
     title: "As melhores ofertas da internet,",
     highlight: "em um só lugar",
-    text: "Shopee, Mercado Livre, Amazon, Magalu, AliExpress e mais, atualizadas todos os dias.",
+    text: "Os produtos mais vendidos do AliExpress com os melhores preços, e em breve outras lojas.",
     cta: "Ver ofertas do dia",
     href: "#ofertas-do-dia",
     tone: "marca",

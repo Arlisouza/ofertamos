@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s | Ofertamos",
   },
   description:
-    "Ofertas e promoções da Shopee, Mercado Livre, Amazon, Magalu, AliExpress e outras lojas, reunidas em um só lugar.",
+    "Ofertas e promoções do AliExpress reunidas em um só lugar, e em breve de outras lojas.",
   openGraph: {
     siteName: "Ofertamos",
     locale: "pt_BR",
@@ -159,7 +159,6 @@ function Footer() {
             podemos receber uma comissão da loja, sem custo extra para você. Preços e disponibilidade
             podem mudar a qualquer momento: confira sempre na loja antes de comprar.
           </p>
-          <p>Como Associado da Amazon, ganho com compras qualificadas.</p>
           <p>© Ofertamos.com.br. Todos os direitos reservados.</p>
         </div>
       </div>

@@ -10,10 +10,7 @@ export const SITE = {
 };
 
 /** Lojas parceiras mostradas no menu e na página inicial, mesmo antes de terem ofertas. */
-export const PARTNER_STORES = [
-  { slug: "shopee", name: "Shopee" },
-  { slug: "mercado-livre", name: "Mercado Livre" },
-  { slug: "amazon", name: "Amazon" },
-  { slug: "magalu", name: "Magalu" },
-  { slug: "aliexpress", name: "AliExpress" },
-];
+// Por enquanto só o AliExpress (Arli, 17/12/2026). Reative as outras lojas quando os programas forem aprovados:
+// { slug: "shopee", name: "Shopee" }, { slug: "mercado-livre", name: "Mercado Livre" },
+// { slug: "amazon", name: "Amazon" }, { slug: "magalu", name: "Magalu" },
+export const PARTNER_STORES = [{ slug: "aliexpress", name: "AliExpress" }];

@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata = { title: "Como funciona" };
 
 const steps = [
-  { n: 1, title: "Encontramos as ofertas", text: "Todos os dias buscamos promoções nas maiores lojas online do Brasil, como Shopee, Mercado Livre, Amazon, Magalu e AliExpress." },
+  { n: 1, title: "Encontramos as ofertas", text: "Todos os dias buscamos promoções nas lojas parceiras, começando pelo AliExpress." },
   { n: 2, title: "Você escolhe", text: "Navegue por categoria, por loja ou use a busca. Cada oferta mostra a loja, o preço e o desconto." },
   { n: 3, title: "Compra direto na loja", text: "Ao clicar em “Ver na loja”, você vai para o site oficial da loja e compra lá, com as garantias da própria loja." },
 ];
