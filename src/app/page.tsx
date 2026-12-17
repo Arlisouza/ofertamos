@@ -7,14 +7,16 @@ import { StoreTabs } from "@/components/StoreTabs";
 import { CATEGORIES } from "@/lib/catalog";
 import { listOffers, listTopDiscounts } from "@/lib/offers";
 import { PARTNER_STORES, SITE } from "@/lib/site";
-import { BadgeCheck, Flame, MessageCircle, Percent, Store, Ticket, Wallet } from "lucide-react";
+import { BadgeCheck, Flame, Percent, Store, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 /** Categorias que ganham uma vitrine própria na página inicial. */
 const HOME_CATEGORIES = ["eletronicos", "eletrodomesticos", "casa", "moda", "beleza"];
 
-const SLIDES: Slide[] = [
+const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
+
+const ALL_SLIDES: Slide[] = [
   {
     tag: SITE.slogan,
     title: "As melhores ofertas da internet,",
@@ -44,11 +46,14 @@ const SLIDES: Slide[] = [
   },
 ];
 
+// Sem link de grupo, não oferece Telegram/WhatsApp (Arli pediu para retirar em 17/12/2026).
+const SLIDES = ALL_SLIDES.filter((s) => HAS_COMMUNITY || s.href !== "#comunidade");
+
 const BENEFITS = [
-  { icon: BadgeCheck, title: "Lojas oficiais", text: "Só ofertas de lojas grandes e conhecidas do Brasil." },
+  { icon: BadgeCheck, title: "Vendedores bem avaliados", text: "Só produtos com boas notas e milhares de vendas." },
   { icon: Wallet, title: "Mesmo preço da loja", text: "Você compra direto na loja, sem pagar nada a mais." },
   { icon: Ticket, title: "Cupons verificados", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
-  { icon: MessageCircle, title: "Alertas no celular", text: "Promoções chegando no Telegram e no WhatsApp.", href: "#comunidade" },
+  { icon: Flame, title: "Os mais vendidos", text: "Seleção dos produtos em alta no AliExpress.", href: "#ofertas-do-dia" },
 ];
 
 function Benefits() {
@@ -165,9 +170,11 @@ export default function Home() {
         <Coupons />
       </Suspense>
       <Categories />
-      <div id="comunidade" className="scroll-mt-4">
-        <CommunityCta />
-      </div>
+      {HAS_COMMUNITY ? (
+        <div id="comunidade" className="scroll-mt-4">
+          <CommunityCta />
+        </div>
+      ) : null}
       {HOME_CATEGORIES.map((slug) => (
         <Suspense key={slug} fallback={<RowSkeleton />}>
           <CategorySection slug={slug} />

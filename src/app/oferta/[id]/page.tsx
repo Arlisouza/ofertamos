@@ -2,7 +2,7 @@ import { OfferImage } from "@/components/OfferCard";
 import { getCategory } from "@/lib/catalog";
 import { discountPercent, formatPrice } from "@/lib/format";
 import { getOffer } from "@/lib/offers";
-import { hidesPrice } from "@/lib/store-label";
+import { CTA_CLASS, hidesPrice } from "@/lib/store-label";
 import { StoreButton } from "@/components/StoreButton";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -62,7 +62,7 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
         <StoreButton
           offer={offer}
-          className="rounded-lg bg-marca px-6 py-3 text-center text-lg font-semibold text-white hover:bg-marca-escuro"
+          className={`rounded-lg px-6 py-3 text-center text-lg font-semibold ${CTA_CLASS}`}
         />
         <p className="text-xs text-zinc-500">
           {noPrice

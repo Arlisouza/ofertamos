@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { discountPercent, formatPrice } from "@/lib/format";
-import { hidesPrice, storeButtonLabel } from "@/lib/store-label";
+import { CTA_CLASS, hidesPrice, storeButtonLabel } from "@/lib/store-label";
 import type { Offer, OfferInput } from "@/lib/types";
 import { Carousel } from "./Carousel";
 import { StoreButton } from "./StoreButton";
@@ -72,7 +72,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
         </div>
         <StoreButton
           offer={offer}
-          className="mt-2 rounded-lg bg-marca px-3 py-2 text-center text-sm font-semibold text-white hover:bg-marca-escuro"
+          className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${CTA_CLASS}`}
         />
       </div>
     </article>
@@ -130,7 +130,7 @@ export function LiveOfferCard({ offer }: { offer: OfferInput }) {
           href={offer.affiliate_url}
           target="_blank"
           rel="sponsored nofollow noopener"
-          className="mt-2 rounded-lg bg-marca px-3 py-2 text-center text-sm font-semibold text-white hover:bg-marca-escuro"
+          className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${CTA_CLASS}`}
         >
           {storeButtonLabel(offer)}
         </a>
