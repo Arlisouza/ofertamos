@@ -11,6 +11,8 @@ export interface OfferQuery {
   search?: string;
   featured?: boolean;
   withCoupon?: boolean;
+  /** Campanha sazonal, ex.: "natal". */
+  campaign?: string;
   limit?: number;
 }
 
@@ -31,6 +33,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
         (!query.category || o.category_slug === query.category) &&
         (!query.featured || o.featured) &&
         (!query.withCoupon || Boolean(o.coupon_code)) &&
+        (!query.campaign || o.campaign === query.campaign) &&
         (!search || o.title.toLowerCase().includes(search)),
     ).slice(0, limit);
   }
@@ -46,6 +49,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   if (query.category) q = q.eq("category_slug", query.category);
   if (query.featured) q = q.eq("featured", true);
   if (query.withCoupon) q = q.not("coupon_code", "is", null);
+  if (query.campaign) q = q.eq("campaign", query.campaign);
   if (query.search) {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
   }

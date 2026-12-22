@@ -7,7 +7,7 @@ import { StoreTabs } from "@/components/StoreTabs";
 import { CATEGORIES } from "@/lib/catalog";
 import { listOffers, listTopDiscounts } from "@/lib/offers";
 import { PARTNER_STORES, SITE } from "@/lib/site";
-import { BadgeCheck, Flame, Percent, Store, Ticket, Wallet } from "lucide-react";
+import { BadgeCheck, Flame, Gift, Percent, Store, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -17,6 +17,16 @@ const HOME_CATEGORIES = ["eletronicos", "eletrodomesticos", "casa", "moda", "bel
 const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
 
 const ALL_SLIDES: Slide[] = [
+  // Especial de Natal (Arli, 22/12/2026). Retirar depois das festas.
+  {
+    tag: "Especial de Natal",
+    title: "Presentes de Natal",
+    highlight: "com desconto",
+    text: "Decoração, brinquedos e presentes entre os mais vendidos do AliExpress.",
+    cta: "Ver presentes",
+    href: "/natal",
+    tone: "marca",
+  },
   {
     tag: SITE.slogan,
     title: "As melhores ofertas da internet,",
@@ -108,6 +118,16 @@ async function Featured() {
   return <OfferRow label="Ofertas do dia" offers={offers.length ? offers : await listOffers({ limit: 12 })} />;
 }
 
+async function Christmas() {
+  const offers = await listOffers({ campaign: "natal", limit: 12 });
+  if (offers.length === 0) return null;
+  return (
+    <Section title="Especial de Natal" icon={<Gift className="h-5 w-5 text-marca" />} href="/natal" linkLabel="Ver todos">
+      <OfferRow label="Especial de Natal" offers={offers} />
+    </Section>
+  );
+}
+
 async function TopDiscounts() {
   return <OfferRow label="Maiores descontos" offers={await listTopDiscounts(12)} />;
 }
@@ -149,6 +169,9 @@ export default function Home() {
     <>
       <HeroBanner slides={SLIDES} />
       <Benefits />
+      <Suspense fallback={<RowSkeleton />}>
+        <Christmas />
+      </Suspense>
       <div id="ofertas-do-dia" className="scroll-mt-4">
         <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
           <Suspense fallback={<RowSkeleton />}>

@@ -22,6 +22,8 @@ export interface Offer {
   product_url: string | null;
   commission_rate: number | null;
   coupon_code: string | null;
+  /** Campanha sazonal (ex.: "natal"), opcional. */
+  campaign?: string | null;
   featured: boolean;
   active: boolean;
   manual: boolean;
