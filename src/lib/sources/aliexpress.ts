@@ -122,24 +122,39 @@ function searchTerms(keyword: string): string[] {
  * então ficam primeiro os que têm as palavras buscadas no título; sem nenhum, nada aparece.
  */
 export async function searchAliExpress(keyword: string, limit: number): Promise<OfferInput[]> {
-  const json = await aeRequest("aliexpress.affiliate.product.query", {
-    ...COMMON,
-    keywords: keyword,
-    page_no: "1",
-    page_size: "50",
-    sort: "LAST_VOLUME_DESC",
-    tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
-  });
-  const offers = toOffers(json, "aliexpress_affiliate_product_query_response", 0);
+  const page = (n: number) =>
+    aeRequest("aliexpress.affiliate.product.query", {
+      ...COMMON,
+      keywords: keyword,
+      page_no: String(n),
+      page_size: "50",
+      tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
+    }).then((json) => toOffers(json, "aliexpress_affiliate_product_query_response", 0));
+  // Duas páginas dão mais candidatos para ordenar por relevância.
+  const pages = await Promise.allSettled([page(1), page(2)]);
+  const seen = new Set<string>();
+  const offers = pages
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+    .filter((o) => !seen.has(o.external_id) && seen.add(o.external_id) && !SUSPECT_TITLE.test(o.title));
+  if (offers.length === 0 && pages[0].status === "rejected") throw pages[0].reason;
+
   const terms = searchTerms(keyword);
   if (terms.length === 0) return offers.slice(0, limit);
+  const phrase = terms.join(" ");
   const scored = offers
-    .map((o) => {
+    .map((o, i) => {
       const title = fold(o.title);
-      return { o, hits: terms.filter((t) => title.includes(t)).length };
+      const words = title.split(/[^a-z0-9]+/).map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w));
+      const hits = terms.filter((t) => title.includes(t)).length;
+      // Exato: todas as palavras, e de preferência na ordem buscada e no começo do título.
+      let score = hits * 10;
+      if (hits === terms.length) score += 20;
+      if (words.join(" ").includes(phrase)) score += 15;
+      if (words.slice(0, 4).includes(terms[0])) score += 5;
+      return { o, hits, score, i };
     })
     .filter((x) => x.hits > 0)
-    .sort((a, b) => b.hits - a.hits);
+    .sort((a, b) => b.score - a.score || a.i - b.i);
   return scored.slice(0, limit).map((x) => x.o);
 }
 
@@ -187,12 +202,15 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
  * Ficam fora da sincronização automática para não divulgar falsificação.
  */
 const SUSPECT_TITLE =
-  /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel/i;
+  /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel|makita|dewalt|bosch|stanley|ray-?ban|oakley|lacoste|tommy|calvin klein/i;
 
 export async function fetchAliExpressOffers(): Promise<OfferInput[]> {
   const { keywords, perKeyword, minDiscount } = SYNC_CONFIG.aliexpress;
+  // Rodízio: a cada hora, 1/4 das palavras (cada uma é visitada a cada 4 horas),
+  // para a chamada caber no tempo limite do servidor.
+  const slot = new Date().getUTCHours() % 4;
   const offers = new Map<string, OfferInput>();
-  for (const keyword of keywords) {
+  for (const keyword of keywords.filter((_, i) => i % 4 === slot)) {
     const json = await aeRequest("aliexpress.affiliate.hotproduct.query", {
       ...COMMON,
       keywords: keyword,

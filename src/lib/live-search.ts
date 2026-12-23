@@ -29,7 +29,7 @@ export async function liveSearch(query: string, store?: string): Promise<LiveRes
     async (s): Promise<LiveResults> => {
       try {
         const offers =
-          s.slug === "shopee" ? await searchShopee(term, 20, 0, 1) : await searchAliExpress(term, 20);
+          s.slug === "shopee" ? await searchShopee(term, 20, 0, 1) : await searchAliExpress(term, 40);
         return { store: s.name, offers };
       } catch (err) {
         console.error(`Busca ao vivo falhou na ${s.name}:`, (err as Error).message);
