@@ -13,7 +13,7 @@ substitutions:
   _WHATSAPP_URL: ""
   _INSTAGRAM_URL: ""
   # ID de medição do Google Analytics (G-...). Vazio desliga a tag.
-  _GA_ID: ""
+  _GA_ID: G-940V7T7VHB
   # "1" mostra só a tela "em breve" (o /admin continua funcionando). "0" = site no ar (lançado em 17/12/2026).
   _EM_BREVE: "0"
 
