@@ -130,8 +130,8 @@ export async function searchAliExpress(keyword: string, limit: number): Promise<
       page_size: "50",
       tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
     }).then((json) => toOffers(json, "aliexpress_affiliate_product_query_response", 0));
-  // Duas páginas dão mais candidatos para ordenar por relevância.
-  const pages = await Promise.allSettled([page(1), page(2)]);
+  // Quatro páginas dão mais candidatos para ordenar por relevância.
+  const pages = await Promise.allSettled([page(1), page(2), page(3), page(4)]);
   const seen = new Set<string>();
   const offers = pages
     .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
