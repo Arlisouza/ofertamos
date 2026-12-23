@@ -7,6 +7,8 @@ export const SITE = {
   telegramUrl: process.env.NEXT_PUBLIC_TELEGRAM_URL || null,
   whatsappUrl: process.env.NEXT_PUBLIC_WHATSAPP_URL || null,
   instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || null,
+  /** ID de medição do Google Analytics (G-...). Vazio desliga a tag. */
+  gaId: process.env.NEXT_PUBLIC_GA_ID || null,
 };
 
 /** Lojas parceiras mostradas no menu e na página inicial, mesmo antes de terem ofertas. */
