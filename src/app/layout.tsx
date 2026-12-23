@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
 import { CircleHelp, MessageCircle, Search, Send, Store, Ticket } from "lucide-react";
+import { Analytics } from "@/components/Analytics";
 import { NavList, VerticalNav } from "@/components/VerticalNav";
 import { Suspense } from "react";
 import { CATEGORIES } from "@/lib/catalog";
@@ -179,6 +180,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
         <Footer />
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
       </body>
     </html>
   );
