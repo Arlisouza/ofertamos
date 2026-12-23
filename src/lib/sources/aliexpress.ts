@@ -42,7 +42,38 @@ export function signAliExpress(params: Record<string, string>, secret: string): 
   return createHmac("sha256", secret).update(base, "utf8").digest("hex").toUpperCase();
 }
 
-async function aeRequest(method: string, extra: Record<string, string>) {
+/**
+ * O app em fase de teste aceita poucas chamadas por segundo. As chamadas desta instância
+ * passam em fila, com um intervalo mínimo, e repetem quando a API pede para esperar.
+ */
+const MIN_GAP_MS = 1100;
+let queue: Promise<unknown> = Promise.resolve();
+let lastCall = 0;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function aeRequest(method: string, extra: Record<string, string>) {
+  const run = async () => {
+    for (let attempt = 0; ; attempt++) {
+      const wait = lastCall + MIN_GAP_MS - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastCall = Date.now();
+      try {
+        return await aeRequestOnce(method, extra);
+      } catch (err) {
+        if (attempt < 3 && /ApiCallLimit/.test((err as Error).message)) {
+          await sleep(1500 * (attempt + 1));
+          continue;
+        }
+        throw err;
+      }
+    }
+  };
+  const p = queue.then(run, run);
+  queue = p.catch(() => undefined);
+  return p;
+}
+
+async function aeRequestOnce(method: string, extra: Record<string, string>) {
   const params: Record<string, string> = {
     app_key: process.env.ALIEXPRESS_APP_KEY!,
     method,
@@ -130,8 +161,8 @@ export async function searchAliExpress(keyword: string, limit: number): Promise<
       page_size: "50",
       tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
     }).then((json) => toOffers(json, "aliexpress_affiliate_product_query_response", 0));
-  // Quatro páginas dão mais candidatos para ordenar por relevância.
-  const pages = await Promise.allSettled([page(1), page(2), page(3), page(4)]);
+  // Três páginas dão mais candidatos para ordenar por relevância (a fila espaça as chamadas).
+  const pages = await Promise.allSettled([page(1), page(2), page(3)]);
   const seen = new Set<string>();
   const offers = pages
     .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
@@ -206,23 +237,33 @@ const SUSPECT_TITLE =
 
 export async function fetchAliExpressOffers(): Promise<OfferInput[]> {
   const { keywords, perKeyword, minDiscount } = SYNC_CONFIG.aliexpress;
-  // Rodízio: a cada hora, 1/4 das palavras (cada uma é visitada a cada 4 horas),
+  // Rodízio: a cada hora, 1/6 das palavras (cada uma é visitada a cada 6 horas),
   // para a chamada caber no tempo limite do servidor.
-  const slot = new Date().getUTCHours() % 4;
+  const slot = new Date().getUTCHours() % 6;
   const offers = new Map<string, OfferInput>();
-  for (const keyword of keywords.filter((_, i) => i % 4 === slot)) {
-    const json = await aeRequest("aliexpress.affiliate.hotproduct.query", {
+  let failures = 0;
+  let lastError: unknown;
+  for (const keyword of keywords.filter((_, i) => i % 6 === slot)) {
+    let json;
+    try {
+      json = await aeRequest("aliexpress.affiliate.product.query", {
       ...COMMON,
       keywords: keyword,
       page_no: "1",
       page_size: String(Math.min(perKeyword, 50)),
       sort: "LAST_VOLUME_DESC",
       tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
-    });
-    for (const o of toOffers(json, "aliexpress_affiliate_hotproduct_query_response", minDiscount)) {
+      });
+    } catch (err) {
+      failures++;
+      lastError = err;
+      continue;
+    }
+    for (const o of toOffers(json, "aliexpress_affiliate_product_query_response", minDiscount)) {
       if (SUSPECT_TITLE.test(o.title)) continue;
       offers.set(o.external_id, o);
     }
   }
+  if (offers.size === 0 && failures > 0) throw lastError;
   return [...offers.values()];
 }
