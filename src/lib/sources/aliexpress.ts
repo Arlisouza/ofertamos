@@ -102,17 +102,92 @@ const COMMON = {
   ship_to_country: "BR",
 };
 
-/** Busca no catálogo inteiro do AliExpress (usada na busca ao vivo do site). */
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Palavras da busca com 3+ letras, sem acento, cortando plural simples ("fones" -> "fone"). */
+function searchTerms(keyword: string): string[] {
+  return fold(keyword)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3)
+    .map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w));
+}
+
+/**
+ * Busca no catálogo inteiro do AliExpress (usada na busca ao vivo do site).
+ * A API às vezes devolve produtos sem relação com o termo (ex.: "furadeira" -> pantufas),
+ * então ficam primeiro os que têm as palavras buscadas no título; sem nenhum, nada aparece.
+ */
 export async function searchAliExpress(keyword: string, limit: number): Promise<OfferInput[]> {
   const json = await aeRequest("aliexpress.affiliate.product.query", {
     ...COMMON,
     keywords: keyword,
     page_no: "1",
-    page_size: String(Math.min(limit, 50)),
+    page_size: "50",
+    sort: "LAST_VOLUME_DESC",
     tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
   });
-  return toOffers(json, "aliexpress_affiliate_product_query_response", 0);
+  const offers = toOffers(json, "aliexpress_affiliate_product_query_response", 0);
+  const terms = searchTerms(keyword);
+  if (terms.length === 0) return offers.slice(0, limit);
+  const scored = offers
+    .map((o) => {
+      const title = fold(o.title);
+      return { o, hits: terms.filter((t) => title.includes(t)).length };
+    })
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits);
+  return scored.slice(0, limit).map((x) => x.o);
 }
+
+export interface PriceUpdate {
+  external_id: string;
+  price: number;
+  old_price: number | null;
+  image_url: string | null;
+}
+
+/**
+ * Preço atual de produtos já cadastrados (até 50 por chamada).
+ * Devolve só os produtos que a API ainda encontra; os ausentes estão fora do ar ou sem envio ao Brasil.
+ */
+export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[]> {
+  const json = await aeRequest("aliexpress.affiliate.productdetail.get", {
+    ...COMMON,
+    product_ids: ids.join(","),
+    tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result = (json as any).aliexpress_affiliate_productdetail_get_response?.resp_result;
+  if (result && result.resp_code && Number(result.resp_code) !== 200 && Number(result.resp_code) !== 405) {
+    throw new Error(`AliExpress API: ${String(result.resp_msg ?? result.resp_code)}`);
+  }
+  const raw = result?.result?.products?.product ?? [];
+  const products: AeProduct[] = Array.isArray(raw) ? raw : [];
+  const out: PriceUpdate[] = [];
+  for (const p of products) {
+    const price = parsePrice(p.target_sale_price ?? p.sale_price);
+    if (!price) continue;
+    const oldPrice = parsePrice(p.target_original_price ?? p.original_price);
+    out.push({
+      external_id: String(p.product_id),
+      price,
+      old_price: oldPrice && oldPrice > price ? oldPrice : null,
+      image_url: p.product_main_image_url ?? null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Títulos com marca ou personagem famoso, comuns em cópias não licenciadas.
+ * Ficam fora da sincronização automática para não divulgar falsificação.
+ */
+const SUSPECT_TITLE =
+  /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel/i;
 
 export async function fetchAliExpressOffers(): Promise<OfferInput[]> {
   const { keywords, perKeyword, minDiscount } = SYNC_CONFIG.aliexpress;
@@ -127,6 +202,7 @@ export async function fetchAliExpressOffers(): Promise<OfferInput[]> {
       tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
     });
     for (const o of toOffers(json, "aliexpress_affiliate_hotproduct_query_response", minDiscount)) {
+      if (SUSPECT_TITLE.test(o.title)) continue;
       offers.set(o.external_id, o);
     }
   }

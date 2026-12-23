@@ -110,9 +110,11 @@ export async function upsertOffers(offers: OfferInput[]): Promise<number> {
   if (offers.length === 0) return 0;
   const db = getAdminClient();
   const now = new Date().toISOString();
-  const rows = offers.map((o) => ({
+  // Sem "manual" definido, a linha nova recebe o padrão do banco (false) e uma oferta
+  // cadastrada à mão continua manual, para a sincronização não desativá-la depois.
+  const rows = offers.map(({ manual, ...o }) => ({
     ...o,
-    manual: o.manual ?? false,
+    ...(manual === undefined ? {} : { manual }),
     active: true,
     last_seen_at: now,
     updated_at: now,
