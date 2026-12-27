@@ -6,6 +6,7 @@ import { Suspense } from "react";
 export const metadata = {
   title: "Cupons de desconto",
   description: "Cupons de desconto válidos do AliExpress e de outras lojas parceiras.",
+  alternates: { canonical: "/cupons" },
 };
 
 async function CouponOffers() {

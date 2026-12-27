@@ -6,5 +6,6 @@ export default function robots(): MetadataRoute.Robots {
     // Links de afiliado e áreas internas não podem ser indexados (regra da Shopee e boa prática).
     rules: { userAgent: "*", allow: "/", disallow: ["/ir/", "/api/", "/admin"] },
     host: site,
+    sitemap: `${site}/sitemap.xml`,
   };
 }

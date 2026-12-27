@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/oferta/[id]">): P
       hidesPrice(offer) || offer.price == null
         ? `${offer.title} na ${offer.store_name}.`
         : `${offer.title} por ${formatPrice(offer.price)} na ${offer.store_name}.`,
+    alternates: { canonical: `/oferta/${offer.id}` },
     openGraph: offer.image_url ? { images: [offer.image_url] } : undefined,
   };
 }

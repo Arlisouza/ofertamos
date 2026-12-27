@@ -1,7 +1,7 @@
 import { Prose } from "@/components/Prose";
 import Link from "next/link";
 
-export const metadata = { title: "Como funciona" };
+export const metadata = { title: "Como funciona", alternates: { canonical: "/como-funciona" } };
 
 const steps = [
   { n: 1, title: "Encontramos as ofertas", text: "Todos os dias buscamos promoções nas lojas parceiras, começando pelo AliExpress." },

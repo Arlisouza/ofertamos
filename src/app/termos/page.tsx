@@ -1,6 +1,6 @@
 import { Prose } from "@/components/Prose";
 
-export const metadata = { title: "Termos de uso" };
+export const metadata = { title: "Termos de uso", alternates: { canonical: "/termos" } };
 
 export default function TermsPage() {
   return (

@@ -1,6 +1,6 @@
 import { Prose } from "@/components/Prose";
 
-export const metadata = { title: "Sobre o Ofertamos" };
+export const metadata = { title: "Sobre o Ofertamos", alternates: { canonical: "/sobre" } };
 
 export default function AboutPage() {
   return (

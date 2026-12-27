@@ -87,6 +87,42 @@ export async function getOffer(id: string): Promise<Offer | null> {
   return data ? normalize(data) : null;
 }
 
+/** Limite de endereços por arquivo de sitemap é 50.000; a folga fica para as páginas fixas. */
+const SITEMAP_MAX_OFFERS = 45_000;
+/** O Supabase devolve no máximo 1.000 linhas por consulta. */
+const SITEMAP_PAGE = 1000;
+
+export type SitemapOffer = Pick<
+  Offer,
+  "id" | "store_slug" | "category_slug" | "campaign" | "coupon_code" | "updated_at"
+>;
+
+/** Todas as ofertas ativas, só com os campos do sitemap. Quem chama cuida do cache. */
+export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
+  const db = getPublicClient();
+  if (!db) return SAMPLE_OFFERS;
+
+  const offers: SitemapOffer[] = [];
+  // Avança pelo id (e não por posição) para não pular linhas se a sincronização rodar no meio.
+  let lastId: string | null = null;
+  while (offers.length < SITEMAP_MAX_OFFERS) {
+    let q = db
+      .from("offers")
+      .select("id, store_slug, category_slug, campaign, coupon_code, updated_at")
+      .eq("active", true)
+      .order("id")
+      .limit(SITEMAP_PAGE);
+    if (lastId) q = q.gt("id", lastId);
+    const { data, error } = await q;
+    if (error) throw new Error(`Erro ao buscar ofertas do sitemap: ${error.message}`);
+    const rows = (data ?? []) as SitemapOffer[];
+    if (rows.length === 0) break;
+    offers.push(...rows);
+    lastId = rows[rows.length - 1].id;
+  }
+  return offers;
+}
+
 /** Lojas com ofertas ativas, para o menu. */
 export async function listStores(): Promise<{ slug: string; name: string }[]> {
   "use cache";

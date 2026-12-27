@@ -6,6 +6,7 @@ import { Suspense } from "react";
 export const metadata = {
   title: "Especial de Natal",
   description: "Presentes e decoração de Natal com desconto no AliExpress.",
+  alternates: { canonical: "/natal" },
 };
 
 async function ChristmasOffers() {
