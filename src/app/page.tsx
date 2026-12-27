@@ -8,6 +8,7 @@ import { TemuHighlight } from "@/components/TemuHighlight";
 import { CATEGORIES } from "@/lib/catalog";
 import { feedPage, listBalanced, listTopDiscounts, toCard } from "@/lib/offers";
 import { SITE } from "@/lib/site";
+import type { Offer } from "@/lib/types";
 import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -17,6 +18,9 @@ const HOME_CATEGORIES = ["eletronicos", "eletrodomesticos", "casa", "moda", "bel
 
 /** Menor vitrine de categoria que vale mostrar. */
 const MIN_ROW = 5;
+
+/** Vitrine de uma loja só não entra na página inicial, para nenhum parceiro predominar (Arli, 27/12/2026). */
+const oneStore = (offers: Offer[]) => new Set(offers.map((o) => o.source)).size < 2;
 
 const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
 
@@ -118,7 +122,7 @@ async function TopDiscounts() {
 
 async function Coupons() {
   const offers = await listBalanced({ withCoupon: true, limit: 10 });
-  if (offers.length === 0) return null;
+  if (oneStore(offers)) return null;
   return (
     <Section title="Cupons para aproveitar" icon={<Ticket className="h-5 w-5 text-marca" />} href="/cupons" linkLabel="Ver cupons">
       <OfferRow label="Cupons" offers={offers.map(toCard)} />
@@ -128,8 +132,7 @@ async function Coupons() {
 
 async function CategorySection({ slug }: { slug: string }) {
   const offers = await listBalanced({ category: slug, limit: 10 });
-  // Vitrine curta ou de uma loja só não entra na página inicial; a categoria continua no menu.
-  if (offers.length < MIN_ROW || new Set(offers.map((o) => o.source)).size < 2) return null;
+  if (offers.length < MIN_ROW || oneStore(offers)) return null;
   const name = CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
     <Section

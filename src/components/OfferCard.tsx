@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { discountPercent, formatPrice } from "@/lib/format";
+import { discountPercent, formatDay, formatPrice } from "@/lib/format";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
 import { Carousel } from "./Carousel";
@@ -90,6 +90,7 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
           {offer.coupon_code ? (
             <div className="mt-1 text-xs text-emerald-700">
               Cupom: <strong>{offer.coupon_code}</strong>
+              {offer.expires_at ? ` (até ${formatDay(offer.expires_at)})` : null}
             </div>
           ) : null}
         </div>

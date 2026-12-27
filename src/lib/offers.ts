@@ -109,7 +109,7 @@ export interface FeedFilter {
 
 const FEED_PAGE = 40;
 const CARD_COLUMNS =
-  "id, source, external_id, title, price, old_price, image_url, store_name, affiliate_url, coupon_code";
+  "id, source, external_id, title, price, old_price, image_url, store_name, affiliate_url, coupon_code, expires_at";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const FIRST_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -258,6 +258,7 @@ export function toCard(o: Record<string, unknown> | Offer | OfferInput): CardOff
     store_name: r.store_name,
     affiliate_url: r.affiliate_url,
     coupon_code: r.coupon_code,
+    expires_at: r.expires_at,
   };
 }
 
@@ -336,6 +337,15 @@ export async function upsertOffers(offers: OfferInput[]): Promise<number> {
     saved += chunk.length;
   }
   return saved;
+}
+
+/** Apaga os cupons vencidos. A oferta continua no site, sem o cupom. */
+export async function clearExpiredCoupons(): Promise<void> {
+  const { error } = await getAdminClient()
+    .from("offers")
+    .update({ coupon_code: null, expires_at: null })
+    .lt("expires_at", new Date().toISOString());
+  if (error) throw new Error(`Erro ao apagar cupons vencidos: ${error.message}`);
 }
 
 /** Desativa ofertas automáticas de uma fonte que não apareceram nas últimas `hours` horas. */

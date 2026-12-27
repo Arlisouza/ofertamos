@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     "/",
     ...(offers.some((o) => o.campaign === "natal") ? ["/natal"] : []),
-    ...(offers.some((o) => o.coupon_code) ? ["/cupons"] : []),
+    "/cupons",
     ...CATEGORIES.filter((c) => categories.has(c.slug)).map((c) => `/categoria/${c.slug}`),
     "/sobre",
     "/como-funciona",
