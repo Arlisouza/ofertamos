@@ -4,6 +4,7 @@ import { HeroBanner, type Slide } from "@/components/HeroBanner";
 import { OfferRow, RowSkeleton } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
 import { StoreTabs } from "@/components/StoreTabs";
+import { TemuHighlight } from "@/components/TemuHighlight";
 import { CATEGORIES } from "@/lib/catalog";
 import { listOffers, listTopDiscounts } from "@/lib/offers";
 import { PARTNER_STORES, SITE } from "@/lib/site";
@@ -181,6 +182,7 @@ export default function Home() {
           </Suspense>
         </Section>
       </div>
+      <TemuHighlight />
       <Section title="Maiores descontos" icon={<Percent className="h-5 w-5 text-marca" />}>
         <Suspense fallback={<RowSkeleton />}>
           <TopDiscounts />
