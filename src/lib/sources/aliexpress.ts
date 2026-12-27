@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { categorize } from "../catalog";
 import { parsePrice } from "../format";
 import { fold, searchTerms } from "../terms";
-import type { OfferInput } from "../types";
+import type { Collected, OfferInput } from "../types";
 import { keywordsOf, SYNC_CONFIG, type SyncSlice } from "./config";
 
 /**
@@ -246,7 +246,7 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
 const SUSPECT_TITLE =
   /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel|makita|dewalt|bosch|stanley|ray-?ban|oakley|lacoste|tommy|calvin klein/i;
 
-export async function fetchAliExpressOffers(slice: SyncSlice): Promise<OfferInput[]> {
+export async function fetchAliExpressOffers(slice: SyncSlice): Promise<Collected> {
   const { minDiscount, rounds } = SYNC_CONFIG.aliexpress;
   const offers = new Map<string, OfferInput>();
   let failures = 0;
@@ -273,5 +273,8 @@ export async function fetchAliExpressOffers(slice: SyncSlice): Promise<OfferInpu
     }
   }
   if (offers.size === 0 && failures > 0) throw lastError;
-  return [...offers.values()];
+  return {
+    offers: [...offers.values()],
+    warning: failures > 0 ? `${failures} palavras falharam. Último erro: ${(lastError as Error).message}` : undefined,
+  };
 }

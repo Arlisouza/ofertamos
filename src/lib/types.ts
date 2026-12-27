@@ -46,6 +46,13 @@ export interface OfferPage {
   similar?: boolean;
 }
 
+/** O que um coletor devolve à sincronização. */
+export interface Collected {
+  offers: OfferInput[];
+  /** Falhas parciais, para aparecer no registro da sincronização. */
+  warning?: string;
+}
+
 /** Oferta como vem de um coletor, antes de ir para o banco. */
 export type OfferInput = Omit<
   Offer,

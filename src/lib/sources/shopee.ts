@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { categorize } from "../catalog";
 import { parsePrice } from "../format";
-import type { OfferInput } from "../types";
+import type { Collected, OfferInput } from "../types";
 import { keywordsOf, SYNC_CONFIG, type SyncSlice } from "./config";
 
 /**
@@ -28,7 +28,19 @@ export function shopeeConfigured(): boolean {
   return Boolean(process.env.SHOPEE_APP_ID && process.env.SHOPEE_SECRET);
 }
 
+/** A API falha de vez em quando para um pedido que funciona logo depois, então repete antes de desistir. */
 async function shopeeRequest<T>(query: string): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await shopeeRequestOnce<T>(query);
+    } catch (err) {
+      if (attempt === 3) throw err;
+      await new Promise((r) => setTimeout(r, 1000 * attempt));
+    }
+  }
+}
+
+async function shopeeRequestOnce<T>(query: string): Promise<T> {
   const appId = process.env.SHOPEE_APP_ID!;
   const secret = process.env.SHOPEE_SECRET!;
   const payload = JSON.stringify({ query });
@@ -101,7 +113,7 @@ export async function searchShopee(
   return { offers, more: data.productOfferV2.pageInfo.hasNextPage };
 }
 
-export async function fetchShopeeOffers(slice: SyncSlice): Promise<OfferInput[]> {
+export async function fetchShopeeOffers(slice: SyncSlice): Promise<Collected> {
   const { minDiscount, pagesPerRound, rounds } = SYNC_CONFIG.shopee;
   const offers = new Map<string, OfferInput>();
   let failures = 0;
@@ -122,5 +134,8 @@ export async function fetchShopeeOffers(slice: SyncSlice): Promise<OfferInput[]>
     }
   }
   if (offers.size === 0 && failures > 0) throw lastError;
-  return [...offers.values()];
+  return {
+    offers: [...offers.values()],
+    warning: failures > 0 ? `${failures} palavras falharam. Último erro: ${(lastError as Error).message}` : undefined,
+  };
 }

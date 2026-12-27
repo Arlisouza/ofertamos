@@ -4,12 +4,12 @@ import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressPrices } fr
 import { awinConfigured, fetchAwinOffers } from "./sources/awin";
 import { SYNC_CONFIG, type SyncSlice } from "./sources/config";
 import { fetchShopeeOffers, shopeeConfigured } from "./sources/shopee";
-import type { OfferInput } from "./types";
+import type { Collected } from "./types";
 
 interface Source {
   name: string;
   configured: () => boolean;
-  fetch: (slice: SyncSlice) => Promise<OfferInput[]>;
+  fetch: (slice: SyncSlice) => Promise<Collected>;
 }
 
 const SOURCES: Source[] = [
@@ -25,6 +25,8 @@ export interface SyncResult {
   /** Ofertas manuais desativadas porque a loja não encontra mais o produto. */
   deactivated?: number;
   error?: string;
+  /** Falhas parciais: a loja respondeu, mas não para tudo o que foi pedido. */
+  warning?: string;
 }
 
 /**
@@ -80,10 +82,10 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       continue;
     }
     try {
-      const offers = await source.fetch(slice);
+      const { offers, warning } = await source.fetch(slice);
       const saved = await upsertOffers(offers);
       await deactivateStale(source.name, SYNC_CONFIG.staleAfterHours);
-      results.push({ source: source.name, status: "ok", saved });
+      results.push({ source: source.name, status: "ok", saved, warning });
     } catch (err) {
       results.push({ source: source.name, status: "error", error: (err as Error).message });
     }
