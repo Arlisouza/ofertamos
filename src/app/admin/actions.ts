@@ -31,9 +31,13 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
   if (!/^https:\/\//.test(affiliateUrl)) return { ok: false, message: "Cole o link de afiliado completo (https://...)." };
   if (!source) return { ok: false, message: "Esse link não é de uma loja conhecida (Mercado Livre, Magalu, Amazon, Shopee, AliExpress)." };
   if (!title) return { ok: false, message: "Informe o título da oferta." };
-  // Amazon sem API: não pode mostrar preço nem guardar imagem (regras do Associados).
   const isAmazon = source === "amazon";
-  if (!price && !isAmazon) return { ok: false, message: "Informe o preço." };
+  if (!price) return { ok: false, message: "Informe o preço." };
+
+  // Todo anúncio precisa ter foto (Arli, 27/12/2026). A Amazon não permite guardar foto sem a API.
+  const imageUrl = String(form.get("image_url") ?? "").trim();
+  if (isAmazon) return { ok: false, message: "A Amazon só libera foto pela API dela, e todo anúncio precisa ter foto." };
+  if (!/^https?:\/\//.test(imageUrl)) return { ok: false, message: "Informe o endereço da foto (https://...)." };
 
   const categoryInput = String(form.get("category") ?? "");
   const category = getCategory(categoryInput)?.slug ?? categorize(title);
@@ -46,9 +50,9 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
         source,
         external_id: createHash("sha1").update(affiliateUrl).digest("hex").slice(0, 20),
         title,
-        price: isAmazon ? null : price,
-        old_price: !isAmazon && price && oldPrice && oldPrice > price ? oldPrice : null,
-        image_url: isAmazon ? null : String(form.get("image_url") ?? "").trim() || null,
+        price,
+        old_price: oldPrice && oldPrice > price ? oldPrice : null,
+        image_url: imageUrl,
         store_name: storeName,
         store_slug: slugify(storeName),
         category_slug: category,

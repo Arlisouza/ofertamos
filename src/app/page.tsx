@@ -6,28 +6,21 @@ import { GridSkeleton, OfferRow, RowSkeleton } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
 import { TemuHighlight } from "@/components/TemuHighlight";
 import { CATEGORIES } from "@/lib/catalog";
-import { feedPage, listMixed, listTopDiscounts, toCard } from "@/lib/offers";
+import { feedPage, listBalanced, listTopDiscounts, toCard } from "@/lib/offers";
 import { SITE } from "@/lib/site";
-import { BadgeCheck, Flame, Gift, Percent, ShoppingBag, Ticket, Wallet } from "lucide-react";
+import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 /** Categorias que ganham uma vitrine própria na página inicial. */
 const HOME_CATEGORIES = ["eletronicos", "eletrodomesticos", "casa", "moda", "beleza"];
 
+/** Menor vitrine de categoria que vale mostrar. */
+const MIN_ROW = 5;
+
 const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
 
 const ALL_SLIDES: Slide[] = [
-  // Especial de Natal (Arli, 22/12/2026). Retirar depois das festas.
-  {
-    tag: "Especial de Natal",
-    title: "Presentes de Natal",
-    highlight: "com desconto",
-    text: "Decoração, brinquedos e presentes entre os mais vendidos.",
-    cta: "Ver presentes",
-    href: "/natal",
-    tone: "marca",
-  },
   {
     tag: SITE.slogan,
     title: "As melhores ofertas da internet,",
@@ -115,18 +108,8 @@ function Categories() {
 }
 
 async function Featured() {
-  const offers = await listMixed({ featured: true, limit: 12 });
-  return <OfferRow label="Ofertas do dia" offers={(offers.length ? offers : await listMixed({ limit: 12 })).map(toCard)} />;
-}
-
-async function Christmas() {
-  const offers = await listMixed({ campaign: "natal", limit: 12 });
-  if (offers.length === 0) return null;
-  return (
-    <Section title="Especial de Natal" icon={<Gift className="h-5 w-5 text-marca" />} href="/natal" linkLabel="Ver todos">
-      <OfferRow label="Especial de Natal" offers={offers.map(toCard)} />
-    </Section>
-  );
+  const offers = await listBalanced({ limit: 12 });
+  return <OfferRow label="Ofertas do dia" offers={offers.map(toCard)} />;
 }
 
 async function TopDiscounts() {
@@ -134,7 +117,7 @@ async function TopDiscounts() {
 }
 
 async function Coupons() {
-  const offers = await listMixed({ withCoupon: true, limit: 10 });
+  const offers = await listBalanced({ withCoupon: true, limit: 10 });
   if (offers.length === 0) return null;
   return (
     <Section title="Cupons para aproveitar" icon={<Ticket className="h-5 w-5 text-marca" />} href="/cupons" linkLabel="Ver cupons">
@@ -144,8 +127,9 @@ async function Coupons() {
 }
 
 async function CategorySection({ slug }: { slug: string }) {
-  const offers = await listMixed({ category: slug, limit: 10 });
-  if (offers.length === 0) return null;
+  const offers = await listBalanced({ category: slug, limit: 10 });
+  // Vitrine curta ou de uma loja só não entra na página inicial; a categoria continua no menu.
+  if (offers.length < MIN_ROW || new Set(offers.map((o) => o.source)).size < 2) return null;
   const name = CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
     <Section
@@ -170,9 +154,6 @@ export default function Home() {
     <>
       <HeroBanner slides={SLIDES} />
       <Benefits />
-      <Suspense fallback={<RowSkeleton />}>
-        <Christmas />
-      </Suspense>
       <div id="ofertas-do-dia" className="scroll-mt-4">
         <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
           <Suspense fallback={<RowSkeleton />}>

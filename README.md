@@ -66,8 +66,8 @@ um aviso no topo.
 Cole o link de afiliado e preencha título, preço e foto à mão. O site não lê as páginas das lojas
 automaticamente, porque os programas de afiliados proíbem raspagem.
 
-Amazon: enquanto a Creators API não estiver liberada, as ofertas saem sem preço e sem foto, com o
-botão "Ver preço na Amazon" (regra do Programa de Associados).
+Todo anúncio precisa ter foto: sem ela a oferta não aparece no site. Como a Amazon só permite foto pela
+Creators API, ofertas da Amazon ficam de fora até essa API ser liberada.
 
 ## O que buscar em cada loja
 

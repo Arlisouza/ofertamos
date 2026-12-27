@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/oferta/[id]">): P
 async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const offer = await getOffer(id);
-  if (!offer) notFound();
+  if (!offer?.image_url) notFound(); // todo anúncio precisa ter foto
   const noPrice = hidesPrice(offer);
   const discount = noPrice ? null : discountPercent(offer.price, offer.old_price);
   const category = getCategory(offer.category_slug);

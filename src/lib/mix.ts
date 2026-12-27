@@ -7,3 +7,16 @@ export function interleave<T>(lists: T[][]): T[] {
   }
   return out;
 }
+
+/**
+ * Intercala as listas sem deixar uma loja predominar (Arli, 27/12/2026): nenhuma passa da soma
+ * das outras em mais de um item. Quando só uma loja tem ofertas, devolve as dela.
+ */
+export function balance<T>(lists: T[][], limit: number): T[] {
+  const counts = lists.map((l) => l.length);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const biggest = Math.max(0, ...counts);
+  const others = total - biggest;
+  const capped = others === 0 ? lists : lists.map((l) => l.slice(0, others + 1));
+  return interleave(capped).slice(0, limit);
+}
