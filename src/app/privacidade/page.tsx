@@ -1,6 +1,6 @@
 import { Prose } from "@/components/Prose";
 
-export const metadata = { title: "Política de privacidade" };
+export const metadata = { title: "Política de privacidade", alternates: { canonical: "/privacidade" } };
 
 export default function PrivacyPage() {
   return (

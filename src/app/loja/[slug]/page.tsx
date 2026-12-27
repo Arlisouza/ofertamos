@@ -7,7 +7,11 @@ export async function generateMetadata({ params }: PageProps<"/loja/[slug]">): P
   const { slug } = await params;
   const [first] = await listOffers({ store: slug, limit: 1 });
   const name = first?.store_name ?? slug;
-  return { title: `Ofertas ${name}`, description: `Promoções e cupons da ${name} hoje.` };
+  return {
+    title: `Ofertas ${name}`,
+    description: `Promoções e cupons da ${name} hoje.`,
+    alternates: { canonical: `/loja/${slug}` },
+  };
 }
 
 async function StoreOffers({ params }: { params: Promise<{ slug: string }> }) {

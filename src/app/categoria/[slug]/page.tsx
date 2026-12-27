@@ -15,7 +15,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const category = getCategory(slug);
   return category
-    ? { title: `Ofertas de ${category.name}`, description: `As melhores ofertas de ${category.name} hoje.` }
+    ? {
+        title: `Ofertas de ${category.name}`,
+        description: `As melhores ofertas de ${category.name} hoje.`,
+        alternates: { canonical: `/categoria/${slug}` },
+      }
     : {};
 }
 

@@ -164,6 +164,8 @@ async function CategorySection({ slug }: { slug: string }) {
   );
 }
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default function Home() {
   return (
     <>

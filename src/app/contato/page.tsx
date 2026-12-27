@@ -1,7 +1,7 @@
 import { Prose } from "@/components/Prose";
 import { SITE } from "@/lib/site";
 
-export const metadata = { title: "Contato" };
+export const metadata = { title: "Contato", alternates: { canonical: "/contato" } };
 
 export default function ContactPage() {
   return (

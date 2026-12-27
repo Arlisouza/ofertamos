@@ -3,7 +3,7 @@ import { PARTNER_STORES } from "@/lib/site";
 import { Store } from "lucide-react";
 import Link from "next/link";
 
-export const metadata = { title: "Lojas parceiras" };
+export const metadata = { title: "Lojas parceiras", alternates: { canonical: "/lojas" } };
 
 export default async function StoresPage() {
   const withOffers = await listStores();
