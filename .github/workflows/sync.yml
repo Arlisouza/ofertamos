@@ -9,7 +9,7 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Chamar /api/sync
         env:
@@ -20,5 +20,17 @@ jobs:
           if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
             echo "::notice::Sincronização desligada: defina os secrets SITE_URL e CRON_SECRET."; exit 0
           fi
-          curl -sS --fail-with-body -X POST "$SITE_URL/api/sync" \
-            -H "Authorization: Bearer $CRON_SECRET" --max-time 300
+          # Cada chamada tem até 5 minutos no servidor, por isso o AliExpress (API lenta) vai em 3 partes.
+          # O número da execução escolhe quais páginas do catálogo ler, para ir cada vez mais fundo.
+          falhas=0
+          chamar() {
+            curl -sS --fail-with-body -X POST "$SITE_URL/api/sync?$1&rodada=$GITHUB_RUN_NUMBER" \
+              -H "Authorization: Bearer $CRON_SECRET" --max-time 300 || falhas=$((falhas + 1))
+            echo
+          }
+          chamar "source=shopee&parte=1&partes=2"
+          chamar "source=shopee&parte=2&partes=2"
+          for parte in 1 2 3; do chamar "source=aliexpress&parte=$parte&partes=3"; done
+          chamar "source=aliexpress-precos"
+          chamar "source=awin"
+          [ "$falhas" -eq 0 ]

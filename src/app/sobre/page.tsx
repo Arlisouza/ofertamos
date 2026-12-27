@@ -6,8 +6,8 @@ export default function AboutPage() {
   return (
     <Prose title="Sobre o Ofertamos" intro="Sempre o melhor preço, sem perder tempo.">
       <p>
-        O Ofertamos reúne promoções de lojas online, começando pelo AliExpress, para você encontrar
-        o melhor preço sem precisar visitar cada site. Em breve, outras lojas.
+        O Ofertamos reúne promoções de várias lojas online para você encontrar
+        o melhor preço sem precisar visitar cada site.
       </p>
       <h2>Transparência</h2>
       <p>

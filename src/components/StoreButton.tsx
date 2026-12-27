@@ -1,7 +1,7 @@
 "use client";
 
 import { storeButtonLabel } from "@/lib/store-label";
-import type { Offer } from "@/lib/types";
+import type { CardOffer } from "@/lib/types";
 
 /**
  * Botão que leva direto ao link de afiliado da loja (o destino fica visível ao passar o mouse)
@@ -11,7 +11,7 @@ export function StoreButton({
   offer,
   className,
 }: {
-  offer: Pick<Offer, "id" | "source" | "store_name" | "affiliate_url">;
+  offer: Pick<CardOffer, "id" | "external_id" | "source" | "store_name" | "price" | "old_price" | "affiliate_url">;
   className?: string;
 }) {
   return (
@@ -20,6 +20,7 @@ export function StoreButton({
       target="_blank"
       rel="sponsored nofollow noopener"
       onClick={() => {
+        if (!offer.id) return;
         try {
           navigator.sendBeacon(`/api/clique/${offer.id}`);
         } catch {

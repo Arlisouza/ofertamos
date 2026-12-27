@@ -30,6 +30,20 @@ export interface Offer {
   updated_at: string;
 }
 
+/** O que um cartão precisa para aparecer na tela. Sem `id` = produto da busca ao vivo, que não está no banco. */
+export type CardOffer = Pick<
+  Offer,
+  "source" | "external_id" | "title" | "price" | "old_price" | "image_url" | "store_name" | "affiliate_url" | "coupon_code"
+> & { id?: string };
+
+/** Uma parte de uma lista sem fim. `next` é o que pedir em seguida; null = acabou. */
+export interface OfferPage {
+  offers: CardOffer[];
+  next: string | null;
+  /** Busca: estes produtos são parecidos, e não exatamente o que a pessoa procurou. */
+  similar?: boolean;
+}
+
 /** Oferta como vem de um coletor, antes de ir para o banco. */
 export type OfferInput = Omit<
   Offer,

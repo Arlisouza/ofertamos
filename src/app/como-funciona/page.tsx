@@ -4,9 +4,9 @@ import Link from "next/link";
 export const metadata = { title: "Como funciona", alternates: { canonical: "/como-funciona" } };
 
 const steps = [
-  { n: 1, title: "Encontramos as ofertas", text: "Todos os dias buscamos promoções nas lojas parceiras, começando pelo AliExpress." },
-  { n: 2, title: "Você escolhe", text: "Navegue por categoria, por loja ou use a busca. Cada oferta mostra a loja, o preço e o desconto." },
-  { n: 3, title: "Compra direto na loja", text: "Ao clicar em “Ver na loja”, você vai para o site oficial da loja e compra lá, com as garantias da própria loja." },
+  { n: 1, title: "Encontramos as ofertas", text: "Todos os dias buscamos promoções nas lojas parceiras." },
+  { n: 2, title: "Você escolhe", text: "Navegue por categoria ou use a busca. As ofertas de todas as lojas ficam juntas. Cada oferta mostra a loja, o preço e o desconto." },
+  { n: 3, title: "Compra direto na loja", text: "Ao clicar no botão da oferta, você vai para o site oficial da loja e compra lá, com as garantias da própria loja." },
 ];
 
 export default function HowItWorksPage() {

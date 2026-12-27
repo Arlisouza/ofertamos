@@ -1,12 +1,13 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { SAMPLE_OFFERS } from "./sample-data";
 import { getAdminClient, getPublicClient } from "./supabase";
-import type { Offer, OfferInput } from "./types";
+import { interleave } from "./mix";
+import type { CardOffer, Offer, OfferInput, OfferPage } from "./types";
 
 export const OFFERS_TAG = "offers";
 
 export interface OfferQuery {
-  store?: string;
+  source?: string;
   category?: string;
   search?: string;
   featured?: boolean;
@@ -29,7 +30,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
     const search = query.search?.toLowerCase();
     return SAMPLE_OFFERS.filter(
       (o) =>
-        (!query.store || o.store_slug === query.store) &&
+        (!query.source || o.source === query.source) &&
         (!query.category || o.category_slug === query.category) &&
         (!query.featured || o.featured) &&
         (!query.withCoupon || Boolean(o.coupon_code)) &&
@@ -45,7 +46,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
     .order("featured", { ascending: false })
     .order("updated_at", { ascending: false })
     .limit(limit);
-  if (query.store) q = q.eq("store_slug", query.store);
+  if (query.source) q = q.eq("source", query.source);
   if (query.category) q = q.eq("category_slug", query.category);
   if (query.featured) q = q.eq("featured", true);
   if (query.withCoupon) q = q.not("coupon_code", "is", null);
@@ -59,18 +60,194 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   return (data ?? []).map(normalize);
 }
 
-/** Ofertas com maior desconto em %, entre as mais recentes. */
+/**
+ * Fontes que podem ter ofertas. As listas buscam em cada uma e intercalam o resultado, para que
+ * uma loja com muito mais produtos (ou sincronizada por último) não esconda as outras.
+ */
+const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
+
+/** Ofertas para as vitrines, com as lojas intercaladas. */
+export async function listMixed(query: OfferQuery & { limit: number }): Promise<Offer[]> {
+  const lists = await Promise.all(MIX_SOURCES.map((source) => listOffers({ ...query, source })));
+  return interleave(lists).slice(0, query.limit);
+}
+
+/** Ofertas com maior desconto em %, entre as mais recentes de cada loja, intercaladas. */
 export async function listTopDiscounts(limit = 10): Promise<Offer[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag(OFFERS_TAG);
-  const recent = await listOffers({ limit: 300 });
   const pct = (o: Offer) =>
     o.price != null && o.old_price && o.old_price > o.price ? (o.old_price - o.price) / o.old_price : 0;
-  return recent
-    .filter((o) => pct(o) > 0)
-    .sort((a, b) => pct(b) - pct(a))
-    .slice(0, limit);
+  const lists = await Promise.all(
+    MIX_SOURCES.map(async (source) =>
+      (await listOffers({ source, limit: 200 }))
+        .filter((o) => pct(o) > 0)
+        .sort((a, b) => pct(b) - pct(a))
+        .slice(0, limit),
+    ),
+  );
+  return interleave(lists).slice(0, limit);
+}
+
+// ---------- Listas sem fim ----------
+
+export interface FeedFilter {
+  category?: string;
+  campaign?: string;
+  withCoupon?: boolean;
+}
+
+const FEED_PAGE = 40;
+const CARD_COLUMNS =
+  "id, source, external_id, title, price, old_price, image_url, store_name, affiliate_url, coupon_code";
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const FIRST_ID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * Ponto da lista. O id das ofertas é sorteado, então andar por id já embaralha os produtos.
+ * A lista começa em `start` (muda a cada hora), vai até o maior id e dá a volta até `start`.
+ */
+interface FeedCursor {
+  start: string;
+  /** Por loja: último id mostrado e se já deu a volta. Loja fora daqui acabou. */
+  at: Record<string, { id: string; wrapped: boolean }>;
+}
+
+function parseCursor(raw: string): FeedCursor | null {
+  const [start, ...parts] = raw.split("~");
+  if (!UUID.test(start)) return null;
+  const at: FeedCursor["at"] = {};
+  for (const part of parts) {
+    const [source, id, wrapped] = part.split(".");
+    if (!MIX_SOURCES.includes(source) || !UUID.test(id ?? "")) return null;
+    at[source] = { id, wrapped: wrapped === "1" };
+  }
+  return { start, at };
+}
+
+function formatCursor({ start, at }: FeedCursor): string | null {
+  const parts = Object.entries(at).map(([s, p]) => `${s}.${p.id}.${p.wrapped ? 1 : 0}`);
+  return parts.length ? [start, ...parts].join("~") : null;
+}
+
+function firstCursor(): FeedCursor {
+  // Passo fixo por hora, espalhado pelo espaço de ids, para a lista começar em lugares diferentes.
+  const hour = Math.floor(Date.now() / 3600_000);
+  const start = `${((hour * 2654435761) % 2 ** 32).toString(16).padStart(8, "0")}-0000-0000-0000-000000000000`;
+  return { start, at: Object.fromEntries(MIX_SOURCES.map((s) => [s, { id: start, wrapped: false }])) };
+}
+
+async function readFeed(
+  filter: FeedFilter,
+  source: string,
+  start: string,
+  pos: { id: string; wrapped: boolean },
+): Promise<{ offer: CardOffer; wrapped: boolean }[]> {
+  const db = getPublicClient();
+  const read = async (after: string, until: string | null, limit: number): Promise<CardOffer[]> => {
+    if (!db) {
+      return SAMPLE_OFFERS.filter(
+        (o) =>
+          o.source === source &&
+          o.id > after &&
+          (!until || o.id <= until) &&
+          (!filter.category || o.category_slug === filter.category) &&
+          (!filter.campaign || o.campaign === filter.campaign) &&
+          (!filter.withCoupon || Boolean(o.coupon_code)),
+      ).slice(0, limit);
+    }
+    let q = db
+      .from("offers")
+      .select(CARD_COLUMNS)
+      .eq("active", true)
+      .eq("source", source)
+      .gt("id", after)
+      .order("id")
+      .limit(limit);
+    if (until) q = q.lte("id", until);
+    if (filter.category) q = q.eq("category_slug", filter.category);
+    if (filter.campaign) q = q.eq("campaign", filter.campaign);
+    if (filter.withCoupon) q = q.not("coupon_code", "is", null);
+    const { data, error } = await q;
+    if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
+    return (data ?? []).map(toCard);
+  };
+
+  const rows = pos.wrapped ? [] : (await read(pos.id, null, FEED_PAGE)).map((offer) => ({ offer, wrapped: false }));
+  if (rows.length < FEED_PAGE) {
+    const rest = await read(pos.wrapped ? pos.id : FIRST_ID, start, FEED_PAGE - rows.length);
+    rows.push(...rest.map((offer) => ({ offer, wrapped: true })));
+  }
+  return rows;
+}
+
+/** Próxima parte da lista misturada. Sem `cursor`, começa do início; cursor inválido devolve lista vazia. */
+export async function feedPage(filter: FeedFilter, cursor?: string): Promise<OfferPage> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(OFFERS_TAG);
+
+  const cur = cursor ? parseCursor(cursor) : firstCursor();
+  if (!cur) return { offers: [], next: null };
+
+  const lists = await Promise.all(
+    Object.entries(cur.at).map(([source, pos]) => readFeed(filter, source, cur.start, pos)),
+  );
+  const picked = interleave(lists).slice(0, FEED_PAGE);
+
+  // Loja que trouxe menos que o pedido e já foi toda mostrada sai do cursor.
+  const at: FeedCursor["at"] = {};
+  Object.entries(cur.at).forEach(([source, pos], i) => {
+    const used = picked.filter((r) => r.offer.source === source);
+    if (lists[i].length < FEED_PAGE && used.length === lists[i].length) return;
+    const last = used.at(-1);
+    at[source] = last ? { id: last.offer.id!, wrapped: last.wrapped } : pos;
+  });
+  return { offers: picked.map((r) => r.offer), next: formatCursor({ start: cur.start, at }) };
+}
+
+const SEARCH_PAGE = 40;
+
+/** Ofertas do banco para um termo, por página (a primeira é 1). */
+export async function searchStored(term: string, page: number): Promise<{ offers: CardOffer[]; more: boolean }> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(OFFERS_TAG);
+
+  const db = getPublicClient();
+  const from = (page - 1) * SEARCH_PAGE;
+  if (!db) {
+    const hits = SAMPLE_OFFERS.filter((o) => o.title.toLowerCase().includes(term.toLowerCase()));
+    return { offers: hits.slice(from, from + SEARCH_PAGE), more: hits.length > from + SEARCH_PAGE };
+  }
+  const { data, error } = await db
+    .from("offers")
+    .select(CARD_COLUMNS)
+    .eq("active", true)
+    .textSearch("title", term, { type: "websearch", config: "portuguese" })
+    .order("id")
+    .range(from, from + SEARCH_PAGE); // uma linha a mais, só para saber se há próxima página
+  if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
+  const rows = (data ?? []).map(toCard);
+  return { offers: rows.slice(0, SEARCH_PAGE), more: rows.length > SEARCH_PAGE };
+}
+
+/** Só os campos do cartão: a comissão e os dados internos não vão para o navegador. */
+export function toCard(o: Record<string, unknown> | Offer | OfferInput): CardOffer {
+  const r = o as CardOffer;
+  return {
+    id: r.id,
+    source: r.source,
+    external_id: r.external_id,
+    title: r.title,
+    price: r.price == null ? null : Number(r.price),
+    old_price: r.old_price == null ? null : Number(r.old_price),
+    image_url: r.image_url,
+    store_name: r.store_name,
+    affiliate_url: r.affiliate_url,
+    coupon_code: r.coupon_code,
+  };
 }
 
 export async function getOffer(id: string): Promise<Offer | null> {
@@ -94,7 +271,7 @@ const SITEMAP_PAGE = 1000;
 
 export type SitemapOffer = Pick<
   Offer,
-  "id" | "store_slug" | "category_slug" | "campaign" | "coupon_code" | "updated_at"
+  "id" | "category_slug" | "campaign" | "coupon_code" | "updated_at"
 >;
 
 /** Todas as ofertas ativas, só com os campos do sitemap. Quem chama cuida do cache. */
@@ -108,7 +285,7 @@ export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
   while (offers.length < SITEMAP_MAX_OFFERS) {
     let q = db
       .from("offers")
-      .select("id, store_slug, category_slug, campaign, coupon_code, updated_at")
+      .select("id, category_slug, campaign, coupon_code, updated_at")
       .eq("active", true)
       .order("id")
       .limit(SITEMAP_PAGE);
@@ -121,22 +298,6 @@ export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
     lastId = rows[rows.length - 1].id;
   }
   return offers;
-}
-
-/** Lojas com ofertas ativas, para o menu. */
-export async function listStores(): Promise<{ slug: string; name: string }[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(OFFERS_TAG);
-
-  const db = getPublicClient();
-  const rows = db
-    ? ((await db.from("offers").select("store_slug, store_name").eq("active", true).limit(5000))
-        .data ?? [])
-    : SAMPLE_OFFERS;
-  const stores = new Map<string, string>();
-  for (const r of rows) stores.set(r.store_slug, r.store_name);
-  return [...stores].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // ---------- Escrita (somente servidor) ----------

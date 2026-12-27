@@ -2,14 +2,14 @@ import { deactivateStale, upsertOffers } from "./offers";
 import { getAdminClient } from "./supabase";
 import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressPrices } from "./sources/aliexpress";
 import { awinConfigured, fetchAwinOffers } from "./sources/awin";
-import { SYNC_CONFIG } from "./sources/config";
+import { SYNC_CONFIG, type SyncSlice } from "./sources/config";
 import { fetchShopeeOffers, shopeeConfigured } from "./sources/shopee";
 import type { OfferInput } from "./types";
 
 interface Source {
   name: string;
   configured: () => boolean;
-  fetch: () => Promise<OfferInput[]>;
+  fetch: (slice: SyncSlice) => Promise<OfferInput[]>;
 }
 
 const SOURCES: Source[] = [
@@ -71,7 +71,7 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
 }
 
 /** Busca ofertas em todas as lojas com API configurada. Uma loja com erro não trava as outras. */
-export async function syncAll(only?: string): Promise<SyncResult[]> {
+export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResult[]> {
   const results: SyncResult[] = [];
   for (const source of SOURCES) {
     if (only && source.name !== only) continue;
@@ -80,7 +80,7 @@ export async function syncAll(only?: string): Promise<SyncResult[]> {
       continue;
     }
     try {
-      const offers = await source.fetch();
+      const offers = await source.fetch(slice);
       const saved = await upsertOffers(offers);
       await deactivateStale(source.name, SYNC_CONFIG.staleAfterHours);
       results.push({ source: source.name, status: "ok", saved });

@@ -1,19 +1,20 @@
-import { GridSkeleton, OfferGrid } from "@/components/OfferCard";
-import { listOffers } from "@/lib/offers";
+import { InfiniteOffers } from "@/components/InfiniteOffers";
+import { GridSkeleton } from "@/components/OfferCard";
+import { feedPage } from "@/lib/offers";
 import { Ticket } from "lucide-react";
 import { Suspense } from "react";
 
 export const metadata = {
   title: "Cupons de desconto",
-  description: "Cupons de desconto válidos do AliExpress e de outras lojas parceiras.",
+  description: "Cupons de desconto válidos das lojas parceiras.",
   alternates: { canonical: "/cupons" },
 };
 
 async function CouponOffers() {
-  const offers = await listOffers({ withCoupon: true, limit: 60 });
   return (
-    <OfferGrid
-      offers={offers}
+    <InfiniteOffers
+      first={await feedPage({ withCoupon: true })}
+      params={{ cupom: "1" }}
       empty="Nenhum cupom ativo agora. Entre no nosso grupo para receber os próximos assim que saírem."
     />
   );
