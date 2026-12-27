@@ -27,7 +27,7 @@ async function livePage(name: string, term: string, page: number): Promise<{ off
   cacheLife("hours");
   const store = LIVE_STORES.find((s) => s.name === name)!;
   const { offers, more } = await store.search(term, page);
-  return { offers: offers.map(toCard), more };
+  return { offers: offers.filter((o) => o.image_url?.startsWith("http")).map(toCard), more };
 }
 
 /** Termo limpo, ou null quando é curto demais para buscar. */

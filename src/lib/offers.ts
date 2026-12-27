@@ -1,10 +1,13 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { SAMPLE_OFFERS } from "./sample-data";
 import { getAdminClient, getPublicClient } from "./supabase";
-import { interleave } from "./mix";
+import { balance, interleave } from "./mix";
 import type { CardOffer, Offer, OfferInput, OfferPage } from "./types";
 
 export const OFFERS_TAG = "offers";
+
+/** Todo anúncio precisa ter foto (Arli, 27/12/2026). O filtro também descarta nulo e vazio. */
+const HAS_PHOTO = "http%";
 
 export interface OfferQuery {
   source?: string;
@@ -43,6 +46,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
     .from("offers")
     .select("*")
     .eq("active", true)
+    .like("image_url", HAS_PHOTO)
     .order("featured", { ascending: false })
     .order("updated_at", { ascending: false })
     .limit(limit);
@@ -66,10 +70,15 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
  */
 const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
 
-/** Ofertas para as vitrines, com as lojas intercaladas. */
-export async function listMixed(query: OfferQuery & { limit: number }): Promise<Offer[]> {
-  const lists = await Promise.all(MIX_SOURCES.map((source) => listOffers({ ...query, source })));
-  return interleave(lists).slice(0, query.limit);
+/**
+ * Ofertas para as vitrines da página inicial, com as lojas intercaladas e equilibradas.
+ * As destacadas de cada loja vêm primeiro (ordem de listOffers).
+ */
+export async function listBalanced(query: OfferQuery & { limit: number }): Promise<Offer[]> {
+  return balance(
+    await Promise.all(MIX_SOURCES.map((source) => listOffers({ ...query, source }))),
+    query.limit,
+  );
 }
 
 /** Ofertas com maior desconto em %, entre as mais recentes de cada loja, intercaladas. */
@@ -87,7 +96,7 @@ export async function listTopDiscounts(limit = 10): Promise<Offer[]> {
         .slice(0, limit),
     ),
   );
-  return interleave(lists).slice(0, limit);
+  return balance(lists, limit);
 }
 
 // ---------- Listas sem fim ----------
@@ -161,6 +170,7 @@ async function readFeed(
       .from("offers")
       .select(CARD_COLUMNS)
       .eq("active", true)
+      .like("image_url", HAS_PHOTO)
       .eq("source", source)
       .gt("id", after)
       .order("id")
@@ -225,6 +235,7 @@ export async function searchStored(term: string, page: number): Promise<{ offers
     .from("offers")
     .select(CARD_COLUMNS)
     .eq("active", true)
+    .like("image_url", HAS_PHOTO)
     .textSearch("title", term, { type: "websearch", config: "portuguese" })
     .order("id")
     .range(from, from + SEARCH_PAGE); // uma linha a mais, só para saber se há próxima página
@@ -288,6 +299,7 @@ export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
       .from("offers")
       .select("id, category_slug, campaign, coupon_code, updated_at")
       .eq("active", true)
+      .like("image_url", HAS_PHOTO)
       .order("id")
       .limit(SITEMAP_PAGE);
     if (lastId) q = q.gt("id", lastId);

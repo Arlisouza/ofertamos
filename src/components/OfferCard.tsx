@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { discountPercent, formatDay, formatPrice } from "@/lib/format";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
@@ -8,9 +11,12 @@ import { StoreButton } from "./StoreButton";
 export function OfferImage({
   offer,
   className,
+  onBroken,
 }: {
   offer: Pick<CardOffer, "image_url" | "title">;
   className?: string;
+  /** Chamado quando a foto não abre. */
+  onBroken?: () => void;
 }) {
   if (!offer.image_url) {
     return (
@@ -25,6 +31,11 @@ export function OfferImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- imagens vêm de muitas lojas diferentes
     <img
+      // A foto pode falhar antes de o React assumir a página; nesse caso onError não dispara.
+      ref={(img) => {
+        if (img?.complete && img.currentSrc && img.naturalWidth === 0) onBroken?.();
+      }}
+      onError={onBroken}
       src={offer.image_url}
       alt={offer.title}
       loading="lazy"
@@ -34,13 +45,18 @@ export function OfferImage({
   );
 }
 
-/** Cartão de oferta. Produto da busca ao vivo não tem página própria: só o botão leva à loja. */
+/**
+ * Cartão de oferta. Produto da busca ao vivo não tem página própria: só o botão leva à loja.
+ * Todo anúncio precisa ter foto (Arli, 27/12/2026): se ela não abre, o cartão some.
+ */
 export function OfferCard({ offer }: { offer: CardOffer }) {
+  const [broken, setBroken] = useState(false);
+  if (broken || !offer.image_url) return null;
   const noPrice = hidesPrice(offer);
   const discount = noPrice ? null : discountPercent(offer.price, offer.old_price);
   const picture = (
     <>
-      <OfferImage offer={offer} className="aspect-square w-full rounded-xl" />
+      <OfferImage offer={offer} className="aspect-square w-full rounded-xl" onBroken={() => setBroken(true)} />
       {discount ? (
         <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
           -{discount}%
@@ -108,7 +124,7 @@ export function OfferRow({ offers, empty, label }: { offers: CardOffer[]; empty?
   return (
     <Carousel label={label}>
       {offers.map((o) => (
-        <div key={o.id} className="w-44 shrink-0 snap-start sm:w-52 lg:w-[calc((100%-4rem)/5)]">
+        <div key={o.id} className="w-44 shrink-0 snap-start empty:hidden sm:w-52 lg:w-[calc((100%-4rem)/5)]">
           <OfferCard offer={o} />
         </div>
       ))}

@@ -51,14 +51,14 @@ export function OfferForm() {
       ) : null}
       <p className="text-xs text-zinc-500">
         Links do Mercado Livre: clique no botão acima e confira os dados. Outras lojas: preencha à
-        mão. Para Amazon, deixe preço e foto em branco: o site mostra &ldquo;Ver preço na Amazon&rdquo;.
+        mão. Todo anúncio precisa ter foto, por isso a Amazon só entra quando a API dela for liberada.
       </p>
       <input name="title" placeholder="Título" className={input} required />
       <div className="grid grid-cols-2 gap-2">
         <input name="price" placeholder="Preço (ex: 199,90)" className={input} inputMode="decimal" />
         <input name="old_price" placeholder="Preço antigo (opcional)" className={input} inputMode="decimal" />
       </div>
-      <input name="image_url" placeholder="URL da imagem (opcional)" className={input} />
+      <input name="image_url" placeholder="URL da foto (obrigatória)" className={input} required />
       <div className="grid grid-cols-2 gap-2">
         <select name="category" className={input} defaultValue="">
           <option value="">Categoria automática</option>
