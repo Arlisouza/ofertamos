@@ -1,6 +1,7 @@
-import { GridSkeleton, OfferGrid } from "@/components/OfferCard";
+import { InfiniteOffers } from "@/components/InfiniteOffers";
+import { GridSkeleton } from "@/components/OfferCard";
 import { CATEGORIES, getCategory } from "@/lib/catalog";
-import { listOffers } from "@/lib/offers";
+import { feedPage } from "@/lib/offers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -24,8 +25,13 @@ export async function generateMetadata({
 }
 
 async function CategoryOffers({ slug }: { slug: string }) {
-  const offers = await listOffers({ category: slug, limit: 60 });
-  return <OfferGrid offers={offers} empty="Nenhuma oferta nesta categoria agora." />;
+  return (
+    <InfiniteOffers
+      first={await feedPage({ category: slug })}
+      params={{ categoria: slug }}
+      empty="Nenhuma oferta nesta categoria agora."
+    />
+  );
 }
 
 export default async function CategoryPage({ params }: PageProps<"/categoria/[slug]">) {

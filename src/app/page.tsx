@@ -1,38 +1,35 @@
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { CommunityCta } from "@/components/CommunityCta";
 import { HeroBanner, type Slide } from "@/components/HeroBanner";
-import { OfferRow, RowSkeleton } from "@/components/OfferCard";
+import { InfiniteOffers } from "@/components/InfiniteOffers";
+import { GridSkeleton, OfferRow, RowSkeleton } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
-import { StoreTabs } from "@/components/StoreTabs";
 import { TemuHighlight } from "@/components/TemuHighlight";
 import { CATEGORIES } from "@/lib/catalog";
-import { listOffers, listTopDiscounts } from "@/lib/offers";
-import { PARTNER_STORES, SITE } from "@/lib/site";
-import { BadgeCheck, Flame, Gift, Percent, Store, Ticket, Wallet } from "lucide-react";
+import { feedPage, listBalanced, listTopDiscounts, toCard } from "@/lib/offers";
+import { SITE } from "@/lib/site";
+import type { Offer } from "@/lib/types";
+import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 /** Categorias que ganham uma vitrine própria na página inicial. */
 const HOME_CATEGORIES = ["eletronicos", "eletrodomesticos", "casa", "moda", "beleza"];
 
+/** Menor vitrine de categoria que vale mostrar. */
+const MIN_ROW = 5;
+
+/** Vitrine de uma loja só não entra na página inicial, para nenhum parceiro predominar (Arli, 27/12/2026). */
+const oneStore = (offers: Offer[]) => new Set(offers.map((o) => o.source)).size < 2;
+
 const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
 
 const ALL_SLIDES: Slide[] = [
-  // Especial de Natal (Arli, 22/12/2026). Retirar depois das festas.
-  {
-    tag: "Especial de Natal",
-    title: "Presentes de Natal",
-    highlight: "com desconto",
-    text: "Decoração, brinquedos e presentes entre os mais vendidos do AliExpress.",
-    cta: "Ver presentes",
-    href: "/natal",
-    tone: "marca",
-  },
   {
     tag: SITE.slogan,
     title: "As melhores ofertas da internet,",
     highlight: "em um só lugar",
-    text: "Os produtos mais vendidos do AliExpress com os melhores preços, e em breve outras lojas.",
+    text: "Os produtos mais vendidos das melhores lojas, todos juntos, com os melhores preços.",
     cta: "Ver ofertas do dia",
     href: "#ofertas-do-dia",
     tone: "marca",
@@ -61,10 +58,10 @@ const ALL_SLIDES: Slide[] = [
 const SLIDES = ALL_SLIDES.filter((s) => HAS_COMMUNITY || s.href !== "#comunidade");
 
 const BENEFITS = [
-  { icon: BadgeCheck, title: "Vendedores bem avaliados", text: "Só produtos com boas notas e milhares de vendas." },
+  { icon: BadgeCheck, title: "Várias lojas juntas", text: "Veja tudo e escolha sem abrir vários sites." },
   { icon: Wallet, title: "Mesmo preço da loja", text: "Você compra direto na loja, sem pagar nada a mais." },
   { icon: Ticket, title: "Cupons verificados", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
-  { icon: Flame, title: "Os mais vendidos", text: "Seleção dos produtos em alta no AliExpress.", href: "#ofertas-do-dia" },
+  { icon: Flame, title: "Os mais vendidos", text: "Seleção dos produtos em alta.", href: "#ofertas-do-dia" },
 ];
 
 function Benefits() {
@@ -115,44 +112,27 @@ function Categories() {
 }
 
 async function Featured() {
-  const offers = await listOffers({ featured: true, limit: 12 });
-  return <OfferRow label="Ofertas do dia" offers={offers.length ? offers : await listOffers({ limit: 12 })} />;
-}
-
-async function Christmas() {
-  const offers = await listOffers({ campaign: "natal", limit: 12 });
-  if (offers.length === 0) return null;
-  return (
-    <Section title="Especial de Natal" icon={<Gift className="h-5 w-5 text-marca" />} href="/natal" linkLabel="Ver todos">
-      <OfferRow label="Especial de Natal" offers={offers} />
-    </Section>
-  );
+  const offers = await listBalanced({ limit: 12 });
+  return <OfferRow label="Ofertas do dia" offers={offers.map(toCard)} />;
 }
 
 async function TopDiscounts() {
-  return <OfferRow label="Maiores descontos" offers={await listTopDiscounts(12)} />;
+  return <OfferRow label="Maiores descontos" offers={(await listTopDiscounts(12)).map(toCard)} />;
 }
 
 async function Coupons() {
-  const offers = await listOffers({ withCoupon: true, limit: 10 });
-  if (offers.length === 0) return null;
+  const offers = await listBalanced({ withCoupon: true, limit: 10 });
+  if (oneStore(offers)) return null;
   return (
     <Section title="Cupons para aproveitar" icon={<Ticket className="h-5 w-5 text-marca" />} href="/cupons" linkLabel="Ver cupons">
-      <OfferRow label="Cupons" offers={offers} />
+      <OfferRow label="Cupons" offers={offers.map(toCard)} />
     </Section>
   );
 }
 
-async function ByStore() {
-  const tabs = await Promise.all(
-    PARTNER_STORES.map(async (s) => ({ ...s, offers: await listOffers({ store: s.slug, limit: 10 }) })),
-  );
-  return <StoreTabs tabs={tabs} />;
-}
-
 async function CategorySection({ slug }: { slug: string }) {
-  const offers = await listOffers({ category: slug, limit: 10 });
-  if (offers.length === 0) return null;
+  const offers = await listBalanced({ category: slug, limit: 10 });
+  if (offers.length < MIN_ROW || oneStore(offers)) return null;
   const name = CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
     <Section
@@ -160,9 +140,14 @@ async function CategorySection({ slug }: { slug: string }) {
       icon={<CategoryIcon slug={slug} className="h-5 w-5 text-marca" />}
       href={`/categoria/${slug}`}
     >
-      <OfferRow label={name} offers={offers} />
+      <OfferRow label={name} offers={offers.map(toCard)} />
     </Section>
   );
+}
+
+/** Todas as ofertas de todas as lojas, misturadas e sem fim. */
+async function AllOffers() {
+  return <InfiniteOffers first={await feedPage({})} params={{}} />;
 }
 
 export const metadata = { alternates: { canonical: "/" } };
@@ -172,9 +157,6 @@ export default function Home() {
     <>
       <HeroBanner slides={SLIDES} />
       <Benefits />
-      <Suspense fallback={<RowSkeleton />}>
-        <Christmas />
-      </Suspense>
       <div id="ofertas-do-dia" className="scroll-mt-4">
         <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
           <Suspense fallback={<RowSkeleton />}>
@@ -186,11 +168,6 @@ export default function Home() {
       <Section title="Maiores descontos" icon={<Percent className="h-5 w-5 text-marca" />}>
         <Suspense fallback={<RowSkeleton />}>
           <TopDiscounts />
-        </Suspense>
-      </Section>
-      <Section title="Ofertas por loja" icon={<Store className="h-5 w-5 text-marca" />} href="/lojas" linkLabel="Ver lojas">
-        <Suspense fallback={<RowSkeleton />}>
-          <ByStore />
         </Suspense>
       </Section>
       <Suspense>
@@ -207,6 +184,11 @@ export default function Home() {
           <CategorySection slug={slug} />
         </Suspense>
       ))}
+      <Section title="Todas as ofertas" icon={<ShoppingBag className="h-5 w-5 text-marca" />}>
+        <Suspense fallback={<GridSkeleton />}>
+          <AllOffers />
+        </Suspense>
+      </Section>
     </>
   );
 }

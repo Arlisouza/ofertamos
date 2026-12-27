@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { categorize } from "../catalog";
 import { parsePrice } from "../format";
 import type { OfferInput } from "../types";
-import { SYNC_CONFIG } from "./config";
+import { keywordsOf, SYNC_CONFIG, type SyncSlice } from "./config";
 
 /**
  * Shopee Afiliados: Open API (GraphQL).
@@ -53,19 +53,28 @@ async function shopeeRequest<T>(query: string): Promise<T> {
   return json.data as T;
 }
 
-/** Busca produtos na Shopee por palavra-chave (usada na sincronização e na busca ao vivo). */
+/** Máximo de produtos por página aceito pela API. */
+const PAGE_SIZE = 50;
+
+/** Busca uma página de produtos na Shopee por palavra-chave (usada na sincronização e na busca ao vivo). */
 export async function searchShopee(
   keyword: string,
-  limit: number,
-  minDiscount = 0,
-  sortType = 2, // 1 = relevância, 2 = mais vendidos
-): Promise<OfferInput[]> {
+  { page = 1, sortType = 1, minDiscount = 0 }: {
+    page?: number;
+    /** 1 = relevância, 2 = mais vendidos */
+    sortType?: number;
+    minDiscount?: number;
+  } = {},
+): Promise<{ offers: OfferInput[]; more: boolean }> {
   const query = `{
-    productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: ${sortType}, page: 1, limit: ${limit}) {
+    productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: ${sortType}, page: ${page}, limit: ${PAGE_SIZE}) {
       nodes { itemId productName priceMin priceMax priceDiscountRate imageUrl offerLink productLink commissionRate shopName }
+      pageInfo { hasNextPage }
     }
   }`;
-  const data = await shopeeRequest<{ productOfferV2: { nodes: ShopeeNode[] } }>(query);
+  const data = await shopeeRequest<{
+    productOfferV2: { nodes: ShopeeNode[]; pageInfo: { hasNextPage: boolean } };
+  }>(query);
   const offers: OfferInput[] = [];
   for (const n of data.productOfferV2.nodes) {
     const price = parsePrice(n.priceMin);
@@ -89,14 +98,29 @@ export async function searchShopee(
       coupon_code: null,
     });
   }
-  return offers;
+  return { offers, more: data.productOfferV2.pageInfo.hasNextPage };
 }
 
-export async function fetchShopeeOffers(): Promise<OfferInput[]> {
-  const { keywords, perKeyword, minDiscount } = SYNC_CONFIG.shopee;
+export async function fetchShopeeOffers(slice: SyncSlice): Promise<OfferInput[]> {
+  const { minDiscount, pagesPerRound, rounds } = SYNC_CONFIG.shopee;
   const offers = new Map<string, OfferInput>();
-  for (const keyword of keywords) {
-    for (const o of await searchShopee(keyword, perKeyword, minDiscount)) offers.set(o.external_id, o);
+  let failures = 0;
+  let lastError: unknown;
+  for (const keyword of keywordsOf(slice)) {
+    const first = (slice.round % rounds) * pagesPerRound + 1;
+    for (let page = first; page < first + pagesPerRound; page++) {
+      try {
+        const res = await searchShopee(keyword, { page, sortType: 2, minDiscount });
+        for (const o of res.offers) offers.set(o.external_id, o);
+        if (!res.more) break;
+      } catch (err) {
+        // Uma palavra com erro não derruba as outras.
+        failures++;
+        lastError = err;
+        break;
+      }
+    }
   }
+  if (offers.size === 0 && failures > 0) throw lastError;
   return [...offers.values()];
 }

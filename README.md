@@ -19,12 +19,13 @@ Feito com Next.js 16 + Supabase (Postgres). Hospedagem: Google Cloud Run.
 Ofertas automáticas que somem da loja por 48 horas são pausadas sozinhas. Ofertas manuais só
 saem do ar quando você pausa no painel.
 
-**Busca:** a página `/busca` mostra primeiro as ofertas do banco (com filtro por loja) e, abaixo,
-resultados ao vivo do catálogo inteiro da Shopee e do AliExpress, direto das APIs oficiais (guardados
-em cache por algumas horas por termo). Mercado Livre, Magalu e Amazon só aparecem com as ofertas
-cadastradas, porque não têm API de busca para afiliados.
+**Listas sem fim:** a página inicial, as categorias e a busca misturam as ofertas de todas as lojas e
+carregam mais conforme a pessoa rola a tela (`/api/ofertas`). A busca junta as ofertas do banco com o
+catálogo inteiro da Shopee e do AliExpress, ao vivo pelas APIs oficiais (em cache por algumas horas).
+Não há filtro nem página por loja.
 
-Os botões dizem a loja de destino ("Ver no Mercado Livre", "Ver na Shopee"...) e levam direto ao
+Cada anúncio mostra a loja em texto pequeno ("Vendido na Shopee"), sem logotipo: Mercado Livre e Temu
+exigem destino claro, e Shopee, Magalu e Shein não permitem usar o logotipo. O botão leva direto ao
 link de afiliado; o clique é contado em segundo plano (`/api/clique/<id>`). O endereço `/ir/<id>`
 também conta e redireciona, para usar em Telegram e WhatsApp.
 
@@ -65,12 +66,12 @@ um aviso no topo.
 Cole o link de afiliado e preencha título, preço e foto à mão. O site não lê as páginas das lojas
 automaticamente, porque os programas de afiliados proíbem raspagem.
 
-Amazon: enquanto a Creators API não estiver liberada, as ofertas saem sem preço e sem foto, com o
-botão "Ver preço na Amazon" (regra do Programa de Associados).
+Todo anúncio precisa ter foto: sem ela a oferta não aparece no site. Como a Amazon só permite foto pela
+Creators API, ofertas da Amazon ficam de fora até essa API ser liberada.
 
 ## O que buscar em cada loja
 
-Edite `src/lib/sources/config.ts`: palavras-chave, quantidade por busca e desconto mínimo.
+Edite `src/lib/sources/config.ts`: palavras-chave, quantas páginas do catálogo ler e desconto mínimo.
 
 ## Desenvolvimento
 
@@ -83,5 +84,5 @@ npm run dev                  # http://localhost:3000
 Rodar a sincronização à mão:
 
 ```bash
-curl -X POST http://localhost:3000/api/sync -H "Authorization: Bearer $CRON_SECRET"
+curl -X POST "http://localhost:3000/api/sync?source=shopee&parte=1&partes=2" -H "Authorization: Bearer $CRON_SECRET"
 ```

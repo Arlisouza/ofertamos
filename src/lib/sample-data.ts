@@ -6,7 +6,7 @@ import type { Offer } from "./types";
  */
 const base = {
   external_id: "",
-  image_url: null,
+  image_url: "https://ofertamos.com.br/marca/ofertamos-icone.png",
   product_url: null,
   commission_rate: null,
   coupon_code: null,

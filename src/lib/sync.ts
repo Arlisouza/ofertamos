@@ -1,15 +1,15 @@
-import { deactivateStale, upsertOffers } from "./offers";
+import { clearExpiredCoupons, deactivateStale, upsertOffers } from "./offers";
 import { getAdminClient } from "./supabase";
 import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressPrices } from "./sources/aliexpress";
 import { awinConfigured, fetchAwinOffers } from "./sources/awin";
-import { SYNC_CONFIG } from "./sources/config";
+import { SYNC_CONFIG, type SyncSlice } from "./sources/config";
 import { fetchShopeeOffers, shopeeConfigured } from "./sources/shopee";
 import type { OfferInput } from "./types";
 
 interface Source {
   name: string;
   configured: () => boolean;
-  fetch: () => Promise<OfferInput[]>;
+  fetch: (slice: SyncSlice) => Promise<OfferInput[]>;
 }
 
 const SOURCES: Source[] = [
@@ -53,7 +53,7 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
     const updated = batch.flatMap((r) => {
       const p = byId.get(String(r.external_id));
       if (!p) return [];
-      return [{ ...r, price: p.price, old_price: p.old_price, image_url: p.image_url ?? r.image_url, last_seen_at: now, updated_at: now }];
+      return [{ ...r, price: p.price, old_price: p.old_price, image_url: p.image_url ?? r.image_url, ...(p.coupon_code ? { coupon_code: p.coupon_code, expires_at: p.expires_at } : {}), last_seen_at: now, updated_at: now }];
     });
     // Só desativa ausentes quando a API respondeu algo neste lote (evita apagar tudo num erro da API).
     if (prices.length > 0) gone.push(...batch.filter((r) => !byId.has(String(r.external_id))).map((r) => r.id as string));
@@ -71,7 +71,7 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
 }
 
 /** Busca ofertas em todas as lojas com API configurada. Uma loja com erro não trava as outras. */
-export async function syncAll(only?: string): Promise<SyncResult[]> {
+export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResult[]> {
   const results: SyncResult[] = [];
   for (const source of SOURCES) {
     if (only && source.name !== only) continue;
@@ -80,13 +80,18 @@ export async function syncAll(only?: string): Promise<SyncResult[]> {
       continue;
     }
     try {
-      const offers = await source.fetch();
+      const offers = await source.fetch(slice);
       const saved = await upsertOffers(offers);
       await deactivateStale(source.name, SYNC_CONFIG.staleAfterHours);
       results.push({ source: source.name, status: "ok", saved });
     } catch (err) {
       results.push({ source: source.name, status: "error", error: (err as Error).message });
     }
+  }
+  try {
+    await clearExpiredCoupons();
+  } catch (err) {
+    results.push({ source: "cupons-vencidos", status: "error", error: (err as Error).message });
   }
   if ((!only || only === "aliexpress-precos") && aliexpressConfigured()) {
     try {

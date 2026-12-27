@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
-import { CircleHelp, MessageCircle, Search, Send, Store, Ticket } from "lucide-react";
+import { CircleHelp, MessageCircle, Search, Send, Ticket } from "lucide-react";
 import { Analytics } from "@/components/Analytics";
 import { NavList, VerticalNav } from "@/components/VerticalNav";
 import { Suspense } from "react";
 import { CATEGORIES } from "@/lib/catalog";
-import { PARTNER_STORES, SITE } from "@/lib/site";
+import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import "./globals.css";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | Ofertamos",
   },
   description:
-    "Ofertas e promoções do AliExpress reunidas em um só lugar, e em breve de outras lojas.",
+    "Ofertas e promoções das melhores lojas online, todas juntas em um só lugar.",
   openGraph: {
     siteName: "Ofertamos",
     locale: "pt_BR",
@@ -34,7 +34,6 @@ const verticals = [
   { href: "/", label: "Ofertas do dia", icon: "flame" as const },
   { href: "/cupons", label: "Cupons", icon: "ticket" as const },
   ...navCategories.map((c) => ({ href: `/categoria/${c.slug}`, label: c.name, slug: c.slug })),
-  { href: "/lojas", label: "Lojas", icon: "store" as const },
 ];
 
 function Header() {
@@ -84,16 +83,6 @@ function Header() {
                   className="w-full min-w-0 py-3 text-zinc-900 outline-none"
                 />
               </label>
-              <label className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 text-zinc-900 focus-within:border-marca sm:w-56">
-                <Store className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
-                <span className="sr-only">Loja</span>
-                <select name="loja" defaultValue="" className="w-full bg-transparent py-3 outline-none">
-                  <option value="">Todas as lojas</option>
-                  {PARTNER_STORES.map((s) => (
-                    <option key={s.slug} value={s.slug}>{s.name}</option>
-                  ))}
-                </select>
-              </label>
               <button type="submit" className="rounded-lg bg-destaque px-8 py-3 font-bold text-zinc-900 hover:brightness-95">
                 Buscar
               </button>
@@ -138,10 +127,8 @@ function Footer() {
           ))}
         </div>
         <div className={col}>
-          <h3 className="font-bold text-zinc-900">Lojas</h3>
-          {PARTNER_STORES.map((s) => (
-            <Link key={s.slug} href={`/loja/${s.slug}`} className={`block ${link}`}>{s.name}</Link>
-          ))}
+          <h3 className="font-bold text-zinc-900">Ofertas</h3>
+          <Link href="/" className={`block ${link}`}>Todas as ofertas</Link>
           <Link href="/cupons" className={`block ${link}`}>Cupons</Link>
         </div>
         <div className={col}>
