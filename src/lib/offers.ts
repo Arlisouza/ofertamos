@@ -68,7 +68,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
  * Fontes que podem ter ofertas. As listas buscam em cada uma e intercalam o resultado, para que
  * uma loja com muito mais produtos (ou sincronizada por último) não esconda as outras.
  */
-const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
+export const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
 
 /**
  * Ofertas para as vitrines da página inicial, com as lojas intercaladas e equilibradas.

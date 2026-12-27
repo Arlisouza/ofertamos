@@ -5,6 +5,7 @@ import { InfiniteOffers } from "@/components/InfiniteOffers";
 import { GridSkeleton, OfferRow, RowSkeleton } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
 import { TemuHighlight } from "@/components/TemuHighlight";
+import { bannerPicks, type BannerId } from "@/lib/banners";
 import { CATEGORIES } from "@/lib/catalog";
 import { feedPage, listBalanced, listTopDiscounts, toCard } from "@/lib/offers";
 import { SITE } from "@/lib/site";
@@ -24,16 +25,61 @@ const oneStore = (offers: Offer[]) => new Set(offers.map((o) => o.source)).size 
 
 const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
 
-const ALL_SLIDES: Slide[] = [
+const DAY_SLIDE: Slide = {
+  tag: SITE.slogan,
+  title: "As melhores ofertas da internet,",
+  highlight: "em um só lugar",
+  text: "Os produtos mais vendidos das melhores lojas, todos juntos, com os melhores preços.",
+  cta: "Ver ofertas do dia",
+  href: "#ofertas-do-dia",
+  tone: "marca",
+};
+
+/** Banners com produtos escolhidos entre as melhores ofertas (src/lib/banners.ts). */
+const PRODUCT_SLIDES: (Slide & { id: BannerId })[] = [
   {
-    tag: SITE.slogan,
-    title: "As melhores ofertas da internet,",
-    highlight: "em um só lugar",
-    text: "Os produtos mais vendidos das melhores lojas, todos juntos, com os melhores preços.",
-    cta: "Ver ofertas do dia",
-    href: "#ofertas-do-dia",
-    tone: "marca",
+    id: "queima",
+    tag: "Queima geral",
+    title: "Preço lá embaixo,",
+    highlight: "70% off ou mais",
+    text: "Os maiores descontos que encontramos nas lojas parceiras.",
+    cta: "Ver maiores descontos",
+    href: "#maiores-descontos",
+    tone: "queima",
   },
+  {
+    id: "eletronicos",
+    tag: "Eletrônicos",
+    title: "Tecnologia que cabe",
+    highlight: "no seu bolso",
+    text: "Som, imagem e acessórios em promoção.",
+    cta: "Ver eletrônicos",
+    href: "/categoria/eletronicos",
+    tone: "escuro",
+  },
+  {
+    id: "casa",
+    tag: "Casa e cozinha",
+    title: "Sua casa mais prática",
+    highlight: "gastando pouco",
+    text: "Utilidades e eletroportáteis em oferta.",
+    cta: "Ver ofertas para casa",
+    href: "/categoria/casa",
+    tone: "destaque",
+  },
+  {
+    id: "moda",
+    tag: "Moda e beleza",
+    title: "Renove o visual",
+    highlight: "pagando menos",
+    text: "Roupas, calçados, bolsas e cuidados em promoção.",
+    cta: "Ver ofertas de moda",
+    href: "/categoria/moda",
+    tone: "rosa",
+  },
+];
+
+const TEXT_SLIDES: Slide[] = [
   {
     tag: "Cupons",
     title: "Cupons de desconto",
@@ -41,7 +87,7 @@ const ALL_SLIDES: Slide[] = [
     text: "Copie o código, aplique no carrinho da loja e pague menos.",
     cta: "Ver cupons",
     href: "/cupons",
-    tone: "destaque",
+    tone: "marca",
   },
   {
     tag: "Comunidade",
@@ -55,7 +101,14 @@ const ALL_SLIDES: Slide[] = [
 ];
 
 // Sem link de grupo, não oferece Telegram/WhatsApp (Arli pediu para retirar em 17/12/2026).
-const SLIDES = ALL_SLIDES.filter((s) => HAS_COMMUNITY || s.href !== "#comunidade");
+const LAST_SLIDES = TEXT_SLIDES.filter((s) => HAS_COMMUNITY || s.href !== "#comunidade");
+
+/** Banner sem produtos bons o bastante no dia não aparece. */
+async function Banners() {
+  const picks = await bannerPicks();
+  const withProducts = PRODUCT_SLIDES.flatMap(({ id, ...s }) => (picks[id].length ? [{ ...s, offers: picks[id] }] : []));
+  return <HeroBanner slides={[{ ...DAY_SLIDE, offers: picks.dia }, ...withProducts, ...LAST_SLIDES]} />;
+}
 
 const BENEFITS = [
   { icon: BadgeCheck, title: "Várias lojas juntas", text: "Veja tudo e escolha sem abrir vários sites." },
@@ -66,7 +119,7 @@ const BENEFITS = [
 
 function Benefits() {
   return (
-    <div className="relative z-10 -mt-10 mb-10 grid grid-cols-2 gap-2 px-2 sm:gap-3 md:grid-cols-4 md:px-6">
+    <div className="relative z-10 mb-8 mt-3 grid grid-cols-2 gap-2 sm:gap-3 md:-mt-10 md:mb-10 md:grid-cols-4 md:px-6">
       {BENEFITS.map(({ icon: Icon, title, text, href }) => {
         const body = (
           <>
@@ -155,7 +208,9 @@ export const metadata = { alternates: { canonical: "/" } };
 export default function Home() {
   return (
     <>
-      <HeroBanner slides={SLIDES} />
+      <Suspense fallback={<HeroBanner slides={[DAY_SLIDE]} />}>
+        <Banners />
+      </Suspense>
       <Benefits />
       <div id="ofertas-do-dia" className="scroll-mt-4">
         <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
@@ -165,11 +220,13 @@ export default function Home() {
         </Section>
       </div>
       <TemuHighlight />
-      <Section title="Maiores descontos" icon={<Percent className="h-5 w-5 text-marca" />}>
-        <Suspense fallback={<RowSkeleton />}>
-          <TopDiscounts />
-        </Suspense>
-      </Section>
+      <div id="maiores-descontos" className="scroll-mt-4">
+        <Section title="Maiores descontos" icon={<Percent className="h-5 w-5 text-marca" />}>
+          <Suspense fallback={<RowSkeleton />}>
+            <TopDiscounts />
+          </Suspense>
+        </Section>
+      </div>
       <Suspense>
         <Coupons />
       </Suspense>

@@ -243,7 +243,7 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
  * Títulos com marca ou personagem famoso, comuns em cópias não licenciadas.
  * Ficam fora da sincronização automática para não divulgar falsificação.
  */
-const SUSPECT_TITLE =
+export const SUSPECT_TITLE =
   /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel|makita|dewalt|bosch|stanley|ray-?ban|oakley|lacoste|tommy|calvin klein/i;
 
 export async function fetchAliExpressOffers(slice: SyncSlice): Promise<Collected> {
