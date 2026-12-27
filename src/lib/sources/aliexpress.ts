@@ -240,13 +240,45 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
 }
 
 /**
+ * Diz se um produto sai do Brasil, pelo país de envio de cada variação.
+ * Só é `true` quando todas saem daqui: com estoque também em outro país, o preço mostrado
+ * pode ser o do envio de fora. Sem país informado em alguma, devolve `null` (não dá para saber).
+ */
+export function shipsFromBrazil(countries: (string | undefined)[]): boolean | null {
+  const known = countries.map((c) => c?.trim().toUpperCase()).filter(Boolean);
+  if (known.some((c) => c !== "BR")) return false;
+  return known.length > 0 && known.length === countries.length ? true : null;
+}
+
+/** Confere na API de onde o produto é enviado. Uma chamada por produto (a API não aceita lote). */
+export async function fetchAliExpressOrigin(productId: string): Promise<boolean | null> {
+  const json = await aeRequest("aliexpress.affiliate.product.sku.detail.get", {
+    ship_to_country: COMMON.ship_to_country,
+    target_currency: COMMON.target_currency,
+    target_language: COMMON.target_language,
+    product_id: productId,
+    need_deliver_info: "Yes",
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const outer = (json as any).aliexpress_affiliate_product_sku_detail_get_response?.result;
+  // 405 = a API não encontra o produto para envio ao Brasil.
+  if (Number(outer?.code) === 405) return null;
+  if (!outer?.result) throw new Error(`AliExpress API: resposta sem variações: ${JSON.stringify(json).slice(0, 300)}`);
+  // A API costuma embrulhar listas em um objeto com uma única chave.
+  const info = outer.result.ae_item_sku_info ?? [];
+  const skus = Array.isArray(info) ? info : Object.values(info).find(Array.isArray) ?? [];
+  return shipsFromBrazil((skus as { ship_from_country?: string }[]).map((s) => s.ship_from_country));
+}
+
+/**
  * Títulos com marca ou personagem famoso, comuns em cópias não licenciadas.
  * Ficam fora da sincronização automática para não divulgar falsificação.
  */
 const SUSPECT_TITLE =
   /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel|makita|dewalt|bosch|stanley|ray-?ban|oakley|lacoste|tommy|calvin klein/i;
 
-export async function fetchAliExpressOffers(slice: SyncSlice): Promise<Collected> {
+/** `deliveryDays` pede só produtos com entrega estimada em até esse número de dias. */
+export async function fetchAliExpressOffers(slice: SyncSlice, deliveryDays?: number): Promise<Collected> {
   const { minDiscount, rounds } = SYNC_CONFIG.aliexpress;
   const offers = new Map<string, OfferInput>();
   let failures = 0;
@@ -260,6 +292,7 @@ export async function fetchAliExpressOffers(slice: SyncSlice): Promise<Collected
         page_no: String((slice.round % rounds) + 1),
         page_size: "50",
         sort: "LAST_VOLUME_DESC",
+        ...(deliveryDays ? { delivery_days: String(deliveryDays) } : {}),
         tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
       });
     } catch (err) {

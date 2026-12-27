@@ -1,13 +1,13 @@
 "use client";
 
-import { Flame, Ticket } from "lucide-react";
+import { Flame, Ticket, Truck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CategoryIcon } from "./CategoryIcon";
 
-type Item = { href: string; label: string; slug?: string; icon?: "flame" | "ticket" };
+type Item = { href: string; label: string; slug?: string; icon?: "flame" | "ticket" | "truck" };
 
-const FIXED = { flame: Flame, ticket: Ticket };
+const FIXED = { flame: Flame, ticket: Ticket, truck: Truck };
 
 /** Fileira de "verticais" com ícone redondo, como as abas de produtos de um site de viagens. */
 export function VerticalNav({ items }: { items: Item[] }) {

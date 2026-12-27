@@ -87,6 +87,11 @@ export async function setFeaturedAction(id: string, featured: boolean) {
   await updateOffer(id, { featured });
 }
 
+/** Origem conferida por uma pessoa na página da loja, para lojas cuja API não informa (ex.: Shopee, Shein). */
+export async function setShipsFromBrazilAction(id: string, value: boolean) {
+  await updateOffer(id, { ships_from_brazil: value, origin_checked_at: new Date().toISOString() });
+}
+
 export interface PrefillState {
   ok: boolean;
   message: string;
