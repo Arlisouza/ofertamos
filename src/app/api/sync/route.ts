@@ -16,12 +16,23 @@ function authorized(request: Request): boolean {
 /**
  * Sincroniza as ofertas das lojas com API.
  * Chamado de hora em hora pelo GitHub Actions (.github/workflows/sync.yml).
- * Uso: POST /api/sync  (ou /api/sync?source=shopee)  com  Authorization: Bearer CRON_SECRET
+ * Uso: POST /api/sync?source=shopee&parte=1&partes=3&rodada=42  com  Authorization: Bearer CRON_SECRET
+ * parte/partes dividem as palavras-chave; rodada escolhe quais páginas do catálogo ler.
  */
 export async function POST(request: Request) {
   if (!authorized(request)) return new Response("Não autorizado", { status: 401 });
-  const only = new URL(request.url).searchParams.get("source") ?? undefined;
-  const results = await syncAll(only);
+  const params = new URL(request.url).searchParams;
+  const int = (name: string, fallback: number) => {
+    const n = Number(params.get(name) ?? fallback);
+    return Number.isInteger(n) && n >= 0 ? n : fallback;
+  };
+  const parts = Math.max(1, int("partes", 3));
+  const slice = {
+    parts,
+    part: Math.min(Math.max(1, int("parte", 1)), parts) - 1,
+    round: int("rodada", 0),
+  };
+  const results = await syncAll(slice, params.get("source") ?? undefined);
   revalidateTag(OFFERS_TAG, "max");
   const failed = results.some((r) => r.status === "error");
   return Response.json({ results }, { status: failed ? 207 : 200 });

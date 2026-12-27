@@ -1,8 +1,9 @@
 import { createHmac } from "node:crypto";
 import { categorize } from "../catalog";
 import { parsePrice } from "../format";
+import { fold, searchTerms } from "../terms";
 import type { OfferInput } from "../types";
-import { SYNC_CONFIG } from "./config";
+import { keywordsOf, SYNC_CONFIG, type SyncSlice } from "./config";
 
 /**
  * AliExpress Affiliate API (AliExpress Open Platform).
@@ -133,44 +134,38 @@ const COMMON = {
   ship_to_country: "BR",
 };
 
-const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
-/** Palavras da busca com 3+ letras, sem acento, cortando plural simples ("fones" -> "fone"). */
-function searchTerms(keyword: string): string[] {
-  return fold(keyword)
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length >= 3)
-    .map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w));
-}
-
 /**
- * Busca no catálogo inteiro do AliExpress (usada na busca ao vivo do site).
+ * Busca no catálogo inteiro do AliExpress (usada na busca ao vivo do site), por página.
  * A API às vezes devolve produtos sem relação com o termo (ex.: "furadeira" -> pantufas),
- * então ficam primeiro os que têm as palavras buscadas no título; sem nenhum, nada aparece.
+ * então ficam primeiro os que têm as palavras buscadas no título; os sem nenhuma não aparecem.
  */
-export async function searchAliExpress(keyword: string, limit: number): Promise<OfferInput[]> {
-  const page = (n: number) =>
-    aeRequest("aliexpress.affiliate.product.query", {
+export async function searchAliExpress(
+  keyword: string,
+  page: number,
+): Promise<{ offers: OfferInput[]; more: boolean }> {
+  const read = async (n: number) => {
+    const json = await aeRequest("aliexpress.affiliate.product.query", {
       ...COMMON,
       keywords: keyword,
       page_no: String(n),
       page_size: "50",
       tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
-    }).then((json) => toOffers(json, "aliexpress_affiliate_product_query_response", 0));
-  // Três páginas dão mais candidatos para ordenar por relevância (a fila espaça as chamadas).
-  const pages = await Promise.allSettled([page(1), page(2), page(3)]);
+    });
+    return toOffers(json, "aliexpress_affiliate_product_query_response", 0);
+  };
+  // A primeira página lê três da API, para ter mais candidatos na ordenação por relevância.
+  // As seguintes leem uma só (a fila espaça as chamadas).
+  const pages = await Promise.allSettled(page === 1 ? [read(1), read(2), read(3)] : [read(page + 2)]);
+  if (pages.every((r) => r.status === "rejected")) throw (pages[0] as PromiseRejectedResult).reason;
+  const last = pages[pages.length - 1];
+  const more = last.status === "rejected" || last.value.length > 0;
   const seen = new Set<string>();
   const offers = pages
     .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .filter((o) => !seen.has(o.external_id) && seen.add(o.external_id) && !SUSPECT_TITLE.test(o.title));
-  if (offers.length === 0 && pages[0].status === "rejected") throw pages[0].reason;
 
   const terms = searchTerms(keyword);
-  if (terms.length === 0) return offers.slice(0, limit);
+  if (terms.length === 0) return { offers, more };
   const phrase = terms.join(" ");
   const scored = offers
     .map((o, i) => {
@@ -186,7 +181,7 @@ export async function searchAliExpress(keyword: string, limit: number): Promise<
     })
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.score - a.score || a.i - b.i);
-  return scored.slice(0, limit).map((x) => x.o);
+  return { offers: scored.map((x) => x.o), more };
 }
 
 export interface PriceUpdate {
@@ -235,24 +230,21 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
 const SUSPECT_TITLE =
   /pok[eé]mon|pikachu|disney|pixar|marvel|homem-aranha|spider-?man|stitch|hello kitty|sanrio|kuromi|lego|nike|adidas|naruto|one piece|dragon ball|anime|barbie|harry potter|batman|minecraft|\bjbl\b|apple|iphone original|airpods|samsung original|xiaomi original|rolex|louis vuitton|gucci|chanel|makita|dewalt|bosch|stanley|ray-?ban|oakley|lacoste|tommy|calvin klein/i;
 
-export async function fetchAliExpressOffers(): Promise<OfferInput[]> {
-  const { keywords, perKeyword, minDiscount } = SYNC_CONFIG.aliexpress;
-  // Rodízio: a cada hora, 1/6 das palavras (cada uma é visitada a cada 6 horas),
-  // para a chamada caber no tempo limite do servidor.
-  const slot = new Date().getUTCHours() % 6;
+export async function fetchAliExpressOffers(slice: SyncSlice): Promise<OfferInput[]> {
+  const { minDiscount, rounds } = SYNC_CONFIG.aliexpress;
   const offers = new Map<string, OfferInput>();
   let failures = 0;
   let lastError: unknown;
-  for (const keyword of keywords.filter((_, i) => i % 6 === slot)) {
+  for (const keyword of keywordsOf(slice)) {
     let json;
     try {
       json = await aeRequest("aliexpress.affiliate.product.query", {
-      ...COMMON,
-      keywords: keyword,
-      page_no: "1",
-      page_size: String(Math.min(perKeyword, 50)),
-      sort: "LAST_VOLUME_DESC",
-      tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
+        ...COMMON,
+        keywords: keyword,
+        page_no: String((slice.round % rounds) + 1),
+        page_size: "50",
+        sort: "LAST_VOLUME_DESC",
+        tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
       });
     } catch (err) {
       failures++;

@@ -1,57 +1,67 @@
 /**
- * O que a sincronização automática busca em cada loja.
- * Edite as palavras-chave para mudar o tipo de oferta que aparece no site.
+ * O que a sincronização automática busca na Shopee e no AliExpress.
+ * Lista ampla para cobrir todas as categorias do site (Arli pediu "todos os produtos possíveis").
+ * Edite as palavras para mudar o tipo de oferta que aparece no site.
+ */
+const KEYWORDS = [
+  // Celulares e acessórios
+  "capa celular", "película celular", "carregador turbo", "cabo usb c", "power bank", "suporte celular carro", "fone bluetooth", "fone de ouvido", "smartwatch", "pulseira inteligente",
+  // Eletrônicos e informática
+  "caixa de som bluetooth", "microfone", "webcam", "teclado mecânico", "mouse sem fio", "mouse gamer", "headset gamer", "controle gamer", "ssd", "pendrive", "cartão de memória", "hub usb", "câmera de segurança", "lâmpada inteligente", "projetor", "tablet", "drone", "ring light", "tripé",
+  // Casa e cozinha
+  "organizador", "utensílios de cozinha", "faca de cozinha", "panela", "garrafa térmica", "pote hermético", "luminária led", "fita led", "luz noturna", "cortina de luz", "decoração casa", "tapete", "capa de almofada", "jardim", "ferramentas", "chave de fenda", "jogo de chaves", "trena", "mini furadeira",
+  // Eletrodomésticos portáteis
+  "air fryer", "mini processador", "mixer", "umidificador", "aspirador portátil", "ventilador portátil", "balança digital", "seladora",
+  // Beleza e saúde
+  "maquiagem", "pincel maquiagem", "skincare", "sérum facial", "cílios postiços", "unhas", "secador de cabelo", "escova alisadora", "aparador de pelos", "barbeador", "massageador",
+  // Moda
+  "relógio masculino", "relógio feminino", "brinco", "colar", "pulseira", "anel", "bolsa feminina", "mochila", "carteira masculina", "óculos de sol", "tênis", "boné", "meia",
+  // Esportes e lazer
+  "academia", "elástico exercício", "garrafa academia", "bicicleta acessórios", "camping", "pesca",
+  // Bebês, brinquedos e pets
+  "brinquedo educativo", "blocos de montar", "pelúcia", "quebra-cabeça", "carrinho controle remoto", "bebê", "pet", "brinquedo para gato", "coleira",
+  // Carro e moto
+  "acessórios carro", "aspirador automotivo", "câmera veicular", "moto acessórios",
+  // Papelaria e presentes
+  "papelaria", "caneta", "presente",
+];
+
+/**
+ * Pedaço da sincronização. As palavras são divididas em `parts` chamadas (cada chamada tem
+ * 5 minutos no servidor), e cada rodada lê uma página mais funda do catálogo das lojas.
+ */
+export interface SyncSlice {
+  /** De 0 até parts - 1. */
+  part: number;
+  parts: number;
+  /** Número da execução; escolhe quais páginas do catálogo ler. */
+  round: number;
+}
+
+export function keywordsOf({ part, parts }: SyncSlice): string[] {
+  return KEYWORDS.filter((_, i) => i % parts === part);
+}
+
+/**
+ * `rounds` é em quantas rodadas o catálogo dá a volta. O GitHub roda umas 5 vezes por dia, então
+ * 5 rodadas cabem com folga em `staleAfterHours`; aumentar um exige rever o outro.
  */
 export const SYNC_CONFIG = {
   shopee: {
-    keywords: [
-      "fone bluetooth",
-      "smartwatch",
-      "air fryer",
-      "organizador",
-      "maquiagem",
-      "tênis",
-      "carregador",
-      "panela",
-    ],
-    perKeyword: 20,
-    /** Só traz produtos com pelo menos este % de desconto. */
-    minDiscount: 15,
+    /** Páginas de 50 produtos lidas por palavra em cada rodada. */
+    pagesPerRound: 2,
+    rounds: 5,
+    /** Só traz produtos com pelo menos este % de desconto. 0 = sem limite (Arli, 27/12/2026). */
+    minDiscount: 0,
   },
   aliexpress: {
-    /**
-     * Cada palavra traz até `perKeyword` produtos mais vendidos com desconto, de hora em hora.
-     * Lista ampla para cobrir todas as categorias do site (Arli pediu "todos os produtos possíveis").
-     */
-    keywords: [
-      // Celulares e acessórios
-      "capa celular", "película celular", "carregador turbo", "cabo usb c", "power bank", "suporte celular carro", "fone bluetooth", "fone de ouvido", "smartwatch", "pulseira inteligente",
-      // Eletrônicos e informática
-      "caixa de som bluetooth", "microfone", "webcam", "teclado mecânico", "mouse sem fio", "mouse gamer", "headset gamer", "controle gamer", "ssd", "pendrive", "cartão de memória", "hub usb", "câmera de segurança", "lâmpada inteligente", "projetor", "tablet", "drone", "ring light", "tripé",
-      // Casa e cozinha
-      "organizador", "utensílios de cozinha", "faca de cozinha", "panela", "garrafa térmica", "pote hermético", "luminária led", "fita led", "luz noturna", "cortina de luz", "decoração casa", "tapete", "capa de almofada", "jardim", "ferramentas", "chave de fenda", "jogo de chaves", "trena", "mini furadeira",
-      // Eletrodomésticos portáteis
-      "mini processador", "mixer", "umidificador", "aspirador portátil", "ventilador portátil", "balança digital", "seladora",
-      // Beleza e saúde
-      "maquiagem", "pincel maquiagem", "skincare", "sérum facial", "cílios postiços", "unhas", "secador de cabelo", "escova alisadora", "aparador de pelos", "barbeador", "massageador",
-      // Moda
-      "relógio masculino", "relógio feminino", "brinco", "colar", "pulseira", "anel", "bolsa feminina", "mochila", "carteira masculina", "óculos de sol", "boné", "meia",
-      // Esportes e lazer
-      "academia", "elástico exercício", "garrafa academia", "bicicleta acessórios", "camping", "pesca",
-      // Bebês, brinquedos e pets
-      "brinquedo educativo", "blocos de montar", "pelúcia", "quebra-cabeça", "carrinho controle remoto", "bebê", "pet", "brinquedo para gato", "coleira",
-      // Carro e moto
-      "acessórios carro", "aspirador automotivo", "câmera veicular", "moto acessórios",
-      // Papelaria e presentes
-      "papelaria", "caneta", "presente",
-    ],
-    perKeyword: 50,
-    minDiscount: 10,
+    rounds: 5,
+    minDiscount: 0,
   },
   awin: {
     /** Máximo de produtos lidos por feed (feeds podem ter centenas de milhares). */
-    maxPerFeed: 2000,
-    minDiscount: 10,
+    maxPerFeed: 20_000,
+    minDiscount: 0,
   },
   /** Ofertas automáticas que somem da loja por este tempo são desativadas. */
   staleAfterHours: 48,

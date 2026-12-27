@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { discountPercent, formatPrice } from "@/lib/format";
-import { CTA_CLASS, hidesPrice, storeButtonLabel } from "@/lib/store-label";
-import type { Offer, OfferInput } from "@/lib/types";
+import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
+import type { CardOffer } from "@/lib/types";
 import { Carousel } from "./Carousel";
 import { StoreButton } from "./StoreButton";
 
@@ -9,7 +9,7 @@ export function OfferImage({
   offer,
   className,
 }: {
-  offer: Pick<Offer, "image_url" | "title">;
+  offer: Pick<CardOffer, "image_url" | "title">;
   className?: string;
 }) {
   if (!offer.image_url) {
@@ -34,29 +34,36 @@ export function OfferImage({
   );
 }
 
-export function OfferCard({ offer }: { offer: Offer }) {
+/** Cartão de oferta. Produto da busca ao vivo não tem página própria: só o botão leva à loja. */
+export function OfferCard({ offer }: { offer: CardOffer }) {
   const noPrice = hidesPrice(offer);
   const discount = noPrice ? null : discountPercent(offer.price, offer.old_price);
+  const picture = (
+    <>
+      <OfferImage offer={offer} className="aspect-square w-full rounded-xl" />
+      {discount ? (
+        <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+          -{discount}%
+        </span>
+      ) : null}
+    </>
+  );
+  const titleClass = "line-clamp-2 text-sm font-medium text-zinc-900";
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Link href={`/oferta/${offer.id}`} className="relative block">
-        <OfferImage offer={offer} className="aspect-square w-full rounded-xl" />
-        {discount ? (
-          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
-            -{discount}%
-          </span>
-        ) : null}
-      </Link>
+      {offer.id ? (
+        <Link href={`/oferta/${offer.id}`} className="relative block">{picture}</Link>
+      ) : (
+        <div className="relative">{picture}</div>
+      )}
       <div className="flex flex-1 flex-col gap-2 px-1.5 pb-1 pt-3">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-          {offer.store_name}
-        </span>
-        <Link
-          href={`/oferta/${offer.id}`}
-          className="line-clamp-2 text-sm font-medium text-zinc-900 group-hover:text-marca-escuro"
-        >
-          {offer.title}
-        </Link>
+        {offer.id ? (
+          <Link href={`/oferta/${offer.id}`} className={`${titleClass} group-hover:text-marca-escuro`}>
+            {offer.title}
+          </Link>
+        ) : (
+          <p className={titleClass}>{offer.title}</p>
+        )}
         <div className="mt-auto">
           {offer.old_price && discount ? (
             <div className="text-xs text-zinc-400 line-through">{formatPrice(offer.old_price)}</div>
@@ -74,27 +81,17 @@ export function OfferCard({ offer }: { offer: Offer }) {
           offer={offer}
           className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${CTA_CLASS}`}
         />
+        <p className="truncate text-center text-[11px] text-zinc-500">{soldAt(offer)}</p>
       </div>
     </article>
   );
 }
 
-export function OfferGrid({ offers, empty }: { offers: Offer[]; empty?: string }) {
-  if (offers.length === 0) {
-    return <p className="py-12 text-center text-zinc-500">{empty ?? "Nenhuma oferta encontrada."}</p>;
-  }
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {offers.map((o) => (
-        <OfferCard key={o.id} offer={o} />
-      ))}
-    </div>
-  );
-}
+export const GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
 export function GridSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div className={GRID_CLASS}>
       {Array.from({ length: 10 }, (_, i) => (
         <div key={i} className="aspect-[3/5] animate-pulse rounded-xl bg-zinc-100" />
       ))}
@@ -102,45 +99,8 @@ export function GridSkeleton() {
   );
 }
 
-/** Produto vindo da busca ao vivo na API da loja (não fica salvo no banco). */
-export function LiveOfferCard({ offer }: { offer: OfferInput }) {
-  const discount = discountPercent(offer.price, offer.old_price);
-  return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-      <div className="relative">
-        <OfferImage offer={offer} className="aspect-square w-full" />
-        {discount ? (
-          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
-            -{discount}%
-          </span>
-        ) : null}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">{offer.store_name}</span>
-        <p className="line-clamp-2 text-sm font-medium text-zinc-900">{offer.title}</p>
-        <div className="mt-auto">
-          {offer.old_price && discount ? (
-            <div className="text-xs text-zinc-400 line-through">{formatPrice(offer.old_price)}</div>
-          ) : null}
-          {offer.price != null ? (
-            <div className="text-lg font-bold text-zinc-900">{formatPrice(offer.price)}</div>
-          ) : null}
-        </div>
-        <a
-          href={offer.affiliate_url}
-          target="_blank"
-          rel="sponsored nofollow noopener"
-          className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${CTA_CLASS}`}
-        >
-          {storeButtonLabel(offer)}
-        </a>
-      </div>
-    </article>
-  );
-}
-
 /** Vitrine de ofertas que desliza para o lado, com setas no computador. */
-export function OfferRow({ offers, empty, label }: { offers: Offer[]; empty?: string; label?: string }) {
+export function OfferRow({ offers, empty, label }: { offers: CardOffer[]; empty?: string; label?: string }) {
   if (offers.length === 0) {
     return <p className="rounded-xl bg-white py-8 text-center text-sm text-zinc-500">{empty ?? "Em breve, novas ofertas aqui."}</p>;
   }
