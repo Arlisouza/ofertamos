@@ -2,7 +2,7 @@ import { gunzipSync } from "node:zlib";
 import Papa from "papaparse";
 import { categorize, slugify } from "../catalog";
 import { parsePrice } from "../format";
-import type { OfferInput } from "../types";
+import type { Collected, OfferInput } from "../types";
 import { SYNC_CONFIG } from "./config";
 
 /**
@@ -64,7 +64,7 @@ export function parseAwinCsv(csv: string, maxRows: number, minDiscount: number):
   return offers;
 }
 
-export async function fetchAwinOffers(): Promise<OfferInput[]> {
+export async function fetchAwinOffers(): Promise<Collected> {
   const urls = (process.env.AWIN_FEED_URLS ?? "")
     .split(",")
     .map((u) => u.trim())
@@ -75,5 +75,5 @@ export async function fetchAwinOffers(): Promise<OfferInput[]> {
     const csv = await downloadCsv(url);
     all.push(...parseAwinCsv(csv, maxPerFeed, minDiscount));
   }
-  return all;
+  return { offers: all };
 }
