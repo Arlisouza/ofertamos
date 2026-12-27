@@ -1,6 +1,6 @@
 import { OfferImage } from "@/components/OfferCard";
 import { getCategory } from "@/lib/catalog";
-import { discountPercent, formatPrice } from "@/lib/format";
+import { discountPercent, formatDay, formatPrice } from "@/lib/format";
 import { getOffer, toCard } from "@/lib/offers";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import { StoreButton } from "@/components/StoreButton";
@@ -55,6 +55,7 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
         {offer.coupon_code ? (
           <div className="rounded-lg border border-dashed border-emerald-500 bg-emerald-50 p-3 text-sm">
             Use o cupom <strong>{offer.coupon_code}</strong>
+            {offer.expires_at ? ` até ${formatDay(offer.expires_at)}` : null}. Confira o valor mínimo na loja.
           </div>
         ) : null}
         <StoreButton

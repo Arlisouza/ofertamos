@@ -25,6 +25,19 @@ interface AeProduct {
   original_price?: string;
   commission_rate?: string;
   first_level_category_name?: string;
+  promo_code_info?: { promo_code?: string; code_availabletime_end?: string; code_quantity?: string };
+}
+
+/** Cupom do produto que a API devolve, se ainda vale. */
+function couponOf(p: AeProduct): { coupon_code: string | null; expires_at: string | null } {
+  const none = { coupon_code: null, expires_at: null };
+  const info = p.promo_code_info;
+  const code = info?.promo_code?.trim();
+  if (!code || info?.code_quantity === "0") return none;
+  // A API não diz o fuso do horário. Lido como o da China, o cupom sai do site antes de vencer, nunca depois.
+  const end = Date.parse(`${info?.code_availabletime_end?.replace(" ", "T")}+08:00`);
+  if (Number.isNaN(end) || end <= Date.now()) return none;
+  return { coupon_code: code, expires_at: new Date(end).toISOString() };
 }
 
 export function aliexpressConfigured(): boolean {
@@ -122,7 +135,7 @@ function toOffers(json: Record<string, unknown>, key: string, minDiscount: numbe
       affiliate_url: p.promotion_link,
       product_url: p.product_detail_url ?? null,
       commission_rate: parsePrice(p.commission_rate),
-      coupon_code: null,
+      ...couponOf(p),
     });
   }
   return offers;
@@ -189,6 +202,8 @@ export interface PriceUpdate {
   price: number;
   old_price: number | null;
   image_url: string | null;
+  coupon_code: string | null;
+  expires_at: string | null;
 }
 
 /**
@@ -218,6 +233,7 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
       price,
       old_price: oldPrice && oldPrice > price ? oldPrice : null,
       image_url: p.product_main_image_url ?? null,
+      ...couponOf(p),
     });
   }
   return out;
