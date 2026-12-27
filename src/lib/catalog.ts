@@ -79,6 +79,7 @@ export const STORE_NAMES: Record<Exclude<Source, "awin">, string> = {
   amazon: "Amazon",
   mercadolivre: "Mercado Livre",
   magalu: "Magalu",
+  shein: "Shein",
 };
 
 export function slugify(text: string): string {
@@ -104,5 +105,6 @@ export function detectSource(url: string): Exclude<Source, "awin"> | null {
   if (/(^|\.)amazon\.com\.br$|(^|\.)amzn\.to$|(^|\.)a\.co$/.test(host)) return "amazon";
   if (/(^|\.)shopee\.com\.br$|(^|\.)shp\.ee$|s\.shopee\.com\.br$/.test(host)) return "shopee";
   if (/(^|\.)aliexpress\.com$|(^|\.)s\.click\.aliexpress\.com$/.test(host)) return "aliexpress";
+  if (/(^|\.)shein\.com$/.test(host)) return "shein";
   return null;
 }
