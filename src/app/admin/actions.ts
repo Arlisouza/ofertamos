@@ -29,7 +29,7 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
   const source = detectSource(affiliateUrl);
 
   if (!/^https:\/\//.test(affiliateUrl)) return { ok: false, message: "Cole o link de afiliado completo (https://...)." };
-  if (!source) return { ok: false, message: "Esse link não é de uma loja conhecida (Mercado Livre, Magalu, Amazon, Shopee, AliExpress)." };
+  if (!source) return { ok: false, message: "Esse link não é de uma loja conhecida (Mercado Livre, Magalu, Amazon, Shopee, AliExpress, Shein)." };
   if (!title) return { ok: false, message: "Informe o título da oferta." };
   // Amazon sem API: não pode mostrar preço nem guardar imagem (regras do Associados).
   const isAmazon = source === "amazon";

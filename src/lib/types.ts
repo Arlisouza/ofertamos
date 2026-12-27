@@ -4,7 +4,8 @@ export type Source =
   | "awin"
   | "amazon"
   | "mercadolivre"
-  | "magalu";
+  | "magalu"
+  | "shein";
 
 export interface Offer {
   id: string;

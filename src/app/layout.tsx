@@ -160,6 +160,8 @@ function Footer() {
             podemos receber uma comissão da loja, sem custo extra para você. Preços e disponibilidade
             podem mudar a qualquer momento: confira sempre na loja antes de comprar.
           </p>
+          {/* Frase exigida pela cláusula 5 dos termos de afiliados da Shein. */}
+          <p>Como afiliado da SHEIN, eu recebo por compras elegíveis.</p>
           <p>© Ofertamos.com.br. Todos os direitos reservados.</p>
         </div>
       </div>
