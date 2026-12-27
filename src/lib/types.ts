@@ -22,6 +22,8 @@ export interface Offer {
   product_url: string | null;
   commission_rate: number | null;
   coupon_code: string | null;
+  /** Fim da validade do cupom. A sincronização apaga o cupom depois desta data. */
+  expires_at?: string | null;
   /** Campanha sazonal (ex.: "natal"), opcional. */
   campaign?: string | null;
   featured: boolean;
@@ -33,7 +35,7 @@ export interface Offer {
 /** O que um cartão precisa para aparecer na tela. Sem `id` = produto da busca ao vivo, que não está no banco. */
 export type CardOffer = Pick<
   Offer,
-  "source" | "external_id" | "title" | "price" | "old_price" | "image_url" | "store_name" | "affiliate_url" | "coupon_code"
+  "source" | "external_id" | "title" | "price" | "old_price" | "image_url" | "store_name" | "affiliate_url" | "coupon_code" | "expires_at"
 > & { id?: string };
 
 /** Uma parte de uma lista sem fim. `next` é o que pedir em seguida; null = acabou. */

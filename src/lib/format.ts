@@ -4,6 +4,11 @@ export function formatPrice(value: number): string {
   return brl.format(value);
 }
 
+/** Dia e mês no horário de Brasília, ex.: "31/12". */
+export function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+}
+
 /** Desconto em %, arredondado. Retorna null se não houver preço antigo maior. */
 export function discountPercent(price: number | null, oldPrice: number | null): number | null {
   if (price == null || !oldPrice || oldPrice <= price) return null;
