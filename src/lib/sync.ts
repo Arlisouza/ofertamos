@@ -3,8 +3,9 @@ import { getAdminClient } from "./supabase";
 import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressOrigin, fetchAliExpressPrices } from "./sources/aliexpress";
 import { awinConfigured, fetchAwinOffers } from "./sources/awin";
 import { SYNC_CONFIG, type SyncSlice } from "./sources/config";
-import { fetchShopeeOffers, shopeeConfigured } from "./sources/shopee";
-import type { Collected } from "./types";
+import { fetchShopeeOffers, findShopeeProduct, shopeeConfigured } from "./sources/shopee";
+import { fetchShopeeFeed, shopeeFeedConfigured } from "./sources/shopee-feed";
+import type { Collected, OfferInput } from "./types";
 
 interface Source {
   name: string;
@@ -147,6 +148,84 @@ export async function checkAliExpressOrigins(slice: SyncSlice): Promise<SyncResu
   return { source: "aliexpress-origem", status: "ok", checked, inBrazil, warning: warnings.join(" ") || undefined };
 }
 
+/**
+ * Produtos da Shopee fabricados no Brasil, pela lista oficial do dia.
+ * A lista não traz o link de afiliado: ele é pedido à API uma vez por produto e guardado no banco.
+ */
+export async function syncShopeeMadeInBrazil(): Promise<SyncResult> {
+  const { budgetMs, keepApiPriceHours } = SYNC_CONFIG.shopeeFeed;
+  const deadline = Date.now() + budgetMs;
+  const db = getAdminClient();
+  const products = await fetchShopeeFeed();
+  const freshSince = Date.now() - keepApiPriceHours * 3600_000;
+
+  const known = new Map<string, { affiliate_url: string; fresh: boolean }>();
+  for (let i = 0; i < products.length; i += 100) {
+    const { data, error } = await db
+      .from("offers")
+      .select("external_id, affiliate_url, active, last_seen_at")
+      .eq("source", "shopee")
+      .in("external_id", products.slice(i, i + 100).map((p) => p.external_id));
+    if (error) throw new Error(`Erro ao ler ofertas: ${error.message}`);
+    for (const r of data ?? []) {
+      known.set(r.external_id, {
+        affiliate_url: r.affiliate_url,
+        fresh: r.active && Date.parse(r.last_seen_at) > freshSince,
+      });
+    }
+  }
+
+  // Produto já conhecido e sem leitura recente da API: a lista do dia renova o preço.
+  const save: OfferInput[] = products.flatMap((p) => {
+    const k = known.get(p.external_id);
+    return k && !k.fresh ? [{ ...p, affiliate_url: k.affiliate_url }] : [];
+  });
+
+  let failures = 0;
+  let failuresInRow = 0;
+  let missing = 0;
+  let waiting = 0;
+  let lastError: Error | undefined;
+  // Começa em um ponto diferente a cada vez, para os que estão fora do programa não travarem a fila.
+  const unknown = products.filter((p) => !known.has(p.external_id));
+  const shift = unknown.length ? Math.floor(Math.random() * unknown.length) : 0;
+  for (const p of [...unknown.slice(shift), ...unknown.slice(0, shift)]) {
+    // Falhas seguidas são problema da API, não do produto.
+    if (Date.now() > deadline || failuresInRow >= 5) {
+      waiting++;
+      continue;
+    }
+    try {
+      const offer = await findShopeeProduct(p.external_id);
+      failuresInRow = 0;
+      if (offer) save.push({ ...offer, category_slug: p.category_slug });
+      else missing++;
+    } catch (err) {
+      failures++;
+      failuresInRow++;
+      lastError = err as Error;
+    }
+  }
+
+  const saved = await upsertOffers(save);
+  // A marca vai em uma gravação à parte porque também vale para os que não precisaram de atualização.
+  const mark = [...new Set([...known.keys(), ...save.map((o) => o.external_id)])];
+  for (let i = 0; i < mark.length; i += 100) {
+    const { error } = await db
+      .from("offers")
+      .update({ made_in_brazil: true })
+      .eq("source", "shopee")
+      .in("external_id", mark.slice(i, i + 100));
+    if (error) throw new Error(`Erro ao marcar ofertas: ${error.message}`);
+  }
+  const notes = [
+    waiting && `${waiting} produtos ficaram para a próxima vez.`,
+    missing && `${missing} estão fora do programa de afiliados.`,
+    lastError && `${failures} falharam. Último erro: ${lastError.message}`,
+  ].filter(Boolean);
+  return { source: "shopee-fabricados", status: "ok", checked: products.length, saved, warning: notes.join(" ") || undefined };
+}
+
 /** Busca ofertas em todas as lojas com API configurada. Uma loja com erro não trava as outras. */
 export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResult[]> {
   const results: SyncResult[] = [];
@@ -177,7 +256,18 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       results.push({ source: "aliexpress-precos", status: "error", error: (err as Error).message });
     }
   }
-  // Demorada, então só roda quando pedida pelo nome.
+  // As duas abaixo são demoradas, então só rodam quando pedidas pelo nome.
+  if (only === "shopee-fabricados") {
+    if (shopeeConfigured() && shopeeFeedConfigured()) {
+      try {
+        results.push(await syncShopeeMadeInBrazil());
+      } catch (err) {
+        results.push({ source: "shopee-fabricados", status: "error", error: (err as Error).message });
+      }
+    } else {
+      results.push({ source: "shopee-fabricados", status: "skipped" });
+    }
+  }
   if (only === "aliexpress-origem" && aliexpressConfigured()) {
     try {
       results.push(await checkAliExpressOrigins(slice));

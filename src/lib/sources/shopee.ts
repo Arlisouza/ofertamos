@@ -81,8 +81,27 @@ export async function searchShopee(
     attempts?: number;
   } = {},
 ): Promise<{ offers: OfferInput[]; more: boolean }> {
+  return queryProducts(
+    `keyword: ${JSON.stringify(keyword)}, sortType: ${sortType}, page: ${page}, limit: ${PAGE_SIZE}`,
+    minDiscount,
+    attempts,
+  );
+}
+
+/** Um produto pelo número, com o link de afiliado. null = fora do programa de afiliados ou fora do ar. */
+export async function findShopeeProduct(itemId: string): Promise<OfferInput | null> {
+  if (!/^\d+$/.test(itemId)) return null;
+  const { offers } = await queryProducts(`itemId: ${itemId}, page: 1, limit: 1`, 0, 2);
+  return offers.find((o) => o.external_id === itemId) ?? null;
+}
+
+async function queryProducts(
+  args: string,
+  minDiscount: number,
+  attempts?: number,
+): Promise<{ offers: OfferInput[]; more: boolean }> {
   const query = `{
-    productOfferV2(keyword: ${JSON.stringify(keyword)}, sortType: ${sortType}, page: ${page}, limit: ${PAGE_SIZE}) {
+    productOfferV2(${args}) {
       nodes { itemId productName priceMin priceMax priceDiscountRate imageUrl offerLink productLink commissionRate shopName }
       pageInfo { hasNextPage }
     }
