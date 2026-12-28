@@ -1,4 +1,5 @@
 import { Prose } from "@/components/Prose";
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 
 export const metadata = {
@@ -35,6 +36,16 @@ export default function AboutPage() {
       <p>
         Atualizamos as ofertas várias vezes ao dia, mas as lojas podem mudar preço e estoque a
         qualquer momento. O preço válido é sempre o que aparece na loja.
+      </p>
+      <h2>Quem vende</h2>
+      <p>
+        O Ofertamos não vende produtos. A responsabilidade pela venda, incluindo pagamento, entrega, troca e garantia,
+        é totalmente da loja de destino.
+      </p>
+      <h2>Quem é responsável</h2>
+      <p>
+        Responsável pela produção do site: CNPJ {SITE.cnpj}. Contato:{" "}
+        <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.
       </p>
     </Prose>
   );

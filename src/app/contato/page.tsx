@@ -6,16 +6,13 @@ export const metadata = { title: "Contato", alternates: { canonical: "/contato" 
 export default function ContactPage() {
   return (
     <Prose title="Contato" intro="Fale com a equipe do Ofertamos.">
-      {SITE.contactEmail ? (
-        <p>
-          E-mail: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>
-        </p>
-      ) : (
-        <p>Nosso canal de contato será divulgado em breve.</p>
-      )}
+      <p>
+        E-mail: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>
+      </p>
+      <p>Responsável pela produção do site: CNPJ {SITE.cnpj}.</p>
       <h2>Problema com um pedido?</h2>
       <p>
-        Pedidos, entregas, trocas e reembolsos são tratados pela loja onde a compra foi feita. Use o
+        A responsabilidade pela venda é totalmente da loja de destino. Pedidos, entregas, trocas e reembolsos são tratados pela loja onde a compra foi feita. Use o
         atendimento da própria loja, que é o único que tem acesso ao seu pedido.
       </p>
       <h2>Lojas e parcerias</h2>

@@ -165,6 +165,14 @@ function Footer() {
           </p>
           {/* Frase exigida pela cláusula 5 dos termos de afiliados da Shein. */}
           <p>Como afiliado da SHEIN, eu recebo por compras elegíveis.</p>
+          <p>
+            O Ofertamos não vende produtos. A responsabilidade pela venda, incluindo pagamento, entrega, troca e
+            garantia, é totalmente da loja de destino.
+          </p>
+          <p>
+            Responsável pela produção do site: CNPJ {SITE.cnpj}. Contato:{" "}
+            <a href={`mailto:${SITE.contactEmail}`} className="hover:underline">{SITE.contactEmail}</a>
+          </p>
           <p>© Ofertamos.com.br. Todos os direitos reservados.</p>
         </div>
       </div>

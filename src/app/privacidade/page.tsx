@@ -1,4 +1,5 @@
 import { Prose } from "@/components/Prose";
+import { SITE } from "@/lib/site";
 
 export const metadata = { title: "Política de privacidade", alternates: { canonical: "/privacidade" } };
 
@@ -29,11 +30,11 @@ export default function PrivacyPage() {
         Ao chegar na loja, ela pode usar cookies próprios para identificar que a visita veio do
         Ofertamos. Esses cookies seguem a política de privacidade da loja.
       </p>
-      {process.env.NEXT_PUBLIC_CONTACT_EMAIL ? (
+      {SITE.contactEmail ? (
         <p>
           Dúvidas sobre privacidade (LGPD): escreva para{" "}
-          <a href={`mailto:${process.env.NEXT_PUBLIC_CONTACT_EMAIL}`} className="text-marca-escuro">
-            {process.env.NEXT_PUBLIC_CONTACT_EMAIL}
+          <a href={`mailto:${SITE.contactEmail}`} className="text-marca-escuro">
+            {SITE.contactEmail}
           </a>
           .
         </p>
