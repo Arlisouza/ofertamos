@@ -3,7 +3,10 @@ export type Template = "achado" | "queima" | "brasil" | "lista" | "reel" | "ab" 
 
 export type PostStatus = "rascunho" | "aprovado" | "publicando" | "publicado" | "recusado" | "erro";
 
-export type Slot = "feed" | "story-1" | "story-2";
+export type Slot = "feed" | "reel" | "story-1" | "story-2";
+
+/** Story não tem legenda e some em 24 horas; o resto fica no perfil. */
+export const isStory = (post: { slot: Slot }) => post.slot.startsWith("story");
 
 /** Cópia da oferta no momento em que o post foi montado. */
 export interface PostOffer {

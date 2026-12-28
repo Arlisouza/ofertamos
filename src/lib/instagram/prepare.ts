@@ -6,10 +6,10 @@ import { fits, IDEAS, THEMES, type Idea, type ThemeId } from "./ideas";
 import { allowedPhoto, checkPhoto, MAX_SPECKS } from "./photo";
 import { insertPost, listPosts, type NewPost } from "./store";
 import { couponsCaption, dealCaption, listCaption, roundCap, titleLines, versusCaption } from "./text";
-import type { InstagramPost, PostOffer, Slot, Template } from "./types";
+import { isStory, type InstagramPost, type PostOffer, type Slot, type Template } from "./types";
 
 /** Horário de cada vaga do dia, em Brasília. */
-const TIMES: Record<Slot, string> = { "story-1": "12:00", "story-2": "17:00", feed: "19:00" };
+const TIMES: Record<Slot, string> = { "story-1": "12:00", reel: "12:30", "story-2": "17:00", feed: "19:00" };
 export const SLOTS = Object.keys(TIMES) as Slot[];
 /** Uma frase só se repete antes disso se as outras ideias não tiverem oferta boa. */
 const REPEAT_IDEA_DAYS = 14;
@@ -19,17 +19,17 @@ const REPEAT_DAYS = 30;
 const MIN_PRICE = 10;
 const MAX_PRICE = 400;
 
-/** Semana aprovada pelo Arli em 27/12/2026. */
+/** Post das 19h. O reel com voz sai todo dia, em outra vaga. */
 function feedTemplate(day: string): Template {
   switch (weekday(day)) {
     case 1:
       return "achado";
     case 2:
       return "lista";
-    case 4:
-      return "reel";
     case 3:
       return "dica";
+    case 4:
+      return "achado";
     case 5:
       return "queima";
     case 6:
@@ -119,7 +119,9 @@ async function compose(template: Template, day: string, when: Date, used: Used, 
     case "reel":
     case "lista": {
       const size = template === "reel" ? 3 : 4;
-      for (const theme of shuffle(Object.keys(THEMES) as ThemeId[], seed)) {
+      const themes = shuffle(Object.keys(THEMES) as ThemeId[], seed);
+      const last = (theme: ThemeId) => used.themes.get(theme) ?? "";
+      for (const theme of themes.sort((a, b) => last(a).localeCompare(last(b)))) {
         const picks = await pick(ideas.filter((i) => i.theme === theme), size, used.offers);
         if (picks.length < 3) continue;
         const offers = picks.map((p) => p.offer);
@@ -150,21 +152,32 @@ async function compose(template: Template, day: string, when: Date, used: Used, 
   }
 }
 
-/** Se o modelo do dia não tem oferta boa (ex.: nenhuma queima geral), a vaga vira um achado. */
+/** Se o modelo do dia não tem oferta boa (ex.: nenhuma queima geral), a vaga vira um achado. A do reel fica vazia. */
 async function composeOrDeal(template: Template, day: string, when: Date, used: Used, seed: string) {
   return (await compose(template, day, when, used, seed)) ??
-    (template === "story" || template === "achado" ? null : compose("achado", day, when, used, seed));
+    (template === "story" || template === "achado" || template === "reel" ? null : compose("achado", day, when, used, seed));
 }
 
 interface Used {
   offers: Set<string>;
   headlines: Set<string>;
+  /** Último dia de cada tema em lista ou reel: o que saiu há mais tempo vem primeiro. */
+  themes: Map<ThemeId, string>;
+}
+
+function markTheme(themes: Used["themes"], post: Pick<InstagramPost, "template" | "offers">, day: string) {
+  if (post.template !== "reel" && post.template !== "lista") return;
+  const theme = IDEAS.find((i) => post.offers.some((o) => o.headline === i.headline))?.theme;
+  if (theme && day > (themes.get(theme) ?? "")) themes.set(theme, day);
 }
 
 /** O que já apareceu até perto de `day`, incluindo o que está na fila para os dias seguintes. */
 function usedIn(posts: InstagramPost[], day: string): Used {
   const recent = dayOf(at(day, "12:00"), -REPEAT_IDEA_DAYS);
+  const themes: Used["themes"] = new Map();
+  for (const p of posts) markTheme(themes, p, p.day);
   return {
+    themes,
     offers: new Set(posts.flatMap((p) => [...p.offers.map((o) => o.id), ...p.rejected])),
     headlines: new Set(posts.filter((p) => p.day >= recent).flatMap((p) => p.offers.map((o) => o.headline))),
   };
@@ -173,21 +186,25 @@ function usedIn(posts: InstagramPost[], day: string): Used {
 /** Preenche as vagas vazias de um dia. Devolve quantos posts criou; repetir a chamada não duplica nada. */
 export async function prepareDay(day: string): Promise<number> {
   const posts = await listPosts(dayOf(at(day, "12:00"), -REPEAT_DAYS));
-  const taken = new Set(posts.filter((p) => p.day === day).map((p) => p.slot));
+  const today = posts.filter((p) => p.day === day);
+  const taken = new Set(today.map((p) => p.slot));
+  // Até 31/12/2026 o reel de quinta ocupava a vaga das 19h: um por dia basta.
+  if (today.some((p) => p.template === "reel")) taken.add("reel");
   const used = usedIn(posts, day);
   let created = 0;
   for (const slot of SLOTS) {
     const when = at(day, TIMES[slot]);
     if (taken.has(slot) || when.getTime() < Date.now()) continue;
-    const template = slot === "feed" ? feedTemplate(day) : "story";
+    const template = slot === "feed" ? feedTemplate(day) : slot === "reel" ? "reel" : "story";
     const draft = await composeOrDeal(template, day, when, used, `${day}-${slot}`);
     if (!draft) continue;
     for (const o of draft.offers) {
       used.offers.add(o.id);
       used.headlines.add(o.headline);
     }
+    markTheme(used.themes, draft, day);
     // Story não tem legenda.
-    await insertPost({ ...draft, caption: slot === "feed" ? draft.caption : "", day, slot, scheduled_at: when.toISOString() });
+    await insertPost({ ...draft, caption: isStory({ slot }) ? "" : draft.caption, day, slot, scheduled_at: when.toISOString() });
     created++;
   }
   return created;
@@ -199,5 +216,5 @@ export async function recompose(post: InstagramPost): Promise<Partial<InstagramP
   const used = usedIn(await listPosts(dayOf(at(post.day, "12:00"), -REPEAT_DAYS)), post.day);
   const when = new Date(post.scheduled_at);
   const draft = await composeOrDeal(post.template, post.day, when, used, `${post.id}-${rejected.length}`);
-  return draft && { narration: null, ...draft, caption: post.slot === "feed" ? draft.caption : "", rejected };
+  return draft && { narration: null, ...draft, caption: isStory(post) ? "" : draft.caption, rejected };
 }

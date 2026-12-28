@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { formatPrice } from "@/lib/format";
 import type { ReelState } from "@/lib/instagram/reel";
-import type { InstagramPost, PostStatus, Template } from "@/lib/instagram/types";
+import { isStory, type InstagramPost, type PostStatus, type Template } from "@/lib/instagram/types";
 import { asCarouselAction, publishNowAction, retakeAction, savePostAction, setStatusAction, swapPostAction, type ActionResult } from "./actions";
 
 const TEMPLATE: Record<Template, string> = {
@@ -49,7 +49,7 @@ export function PostCard({ post, images, reel, day, time, clicks }: { post: Inst
   const save = (approve: boolean) => run(() => savePostAction(post.id, approve, new FormData(form.current!)));
 
   const editing = post.status === "rascunho" || post.status === "erro";
-  const story = post.slot !== "feed";
+  const story = isStory(post);
   const video = reel && reel !== "gerando" && "url" in reel ? reel.url : null;
 
   return (
