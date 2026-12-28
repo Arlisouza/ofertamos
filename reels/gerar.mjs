@@ -11,7 +11,7 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { fontFaces, scenePage } from "./cena.mjs";
+import { scenePage } from "./cena.mjs";
 import { logoPlayer, logoScene } from "./logo.mjs";
 
 const FPS = 30;
@@ -96,8 +96,7 @@ async function signature(shape, file) {
   const size = shape === "horizontal" ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 };
   const dir = await mkdtemp(join(tmpdir(), "assinatura-"));
   try {
-    const html = `<!doctype html><meta charset="utf-8"><style>${await fontFaces()}
-* { margin: 0 } body { overflow: hidden; font-family: R; background: #ffcb04 } section { position: absolute; inset: 0; overflow: hidden }</style>
+    const html = `<!doctype html><meta charset="utf-8"><style>* { margin: 0 } body { overflow: hidden; background: #ffcb04 } section { position: absolute; inset: 0; overflow: hidden }</style>
 ${await logoScene(size)}<script>window.render = (${logoPlayer})(document.getElementById("end"))</script>`;
     await film(html, 4, dir, size);
     await encode(dir, file, false);

@@ -8,19 +8,6 @@ import { readFile } from "node:fs/promises";
  */
 const RED = "#e61d24";
 const YELLOW = "#ffcb04";
-const BLACK = "#17120f";
-
-/**
- * Rodapé dos posts de feed (src/lib/instagram/art.tsx): site à esquerda, perfil à direita, na cor do texto.
- * No vídeo em pé ele sobe e recua da direita, porque o Instagram cobre essas beiradas com a legenda e os botões.
- */
-export function footer(color, small = "", tall = true) {
-  const place = tall ? "left:72px;right:120px;top:1452px" : "left:72px;right:72px;bottom:56px";
-  return `<footer style="position:absolute;${place};display:flex;justify-content:space-between;align-items:center;color:${color};line-height:1.3">
-    <div><div style="font-size:38px;font-weight:900">ofertamos.com.br</div>${small && `<div style="font-size:27px;font-weight:500">${small}</div>`}</div>
-    <div style="font-size:40px;font-weight:900">@ofertamos</div>
-  </footer>`;
-}
 
 /** `width` e `height` são as medidas da tela. */
 export async function logoScene({ width, height }) {
@@ -31,8 +18,7 @@ export async function logoScene({ width, height }) {
   if (letters.length !== 9) throw new Error("O logotipo mudou: confira a ordem das letras em logo.mjs.");
   const domain = body.match(/<g [\s\S]*<\/g>/)[0];
   const scale = Math.min((width * 0.86) / 680, (height * 0.42) / 148);
-  const y = height * (height > width ? 0.42 : 0.46);
-  return `<section id="end" data-scale="${scale}" data-x="${width / 2}" data-y="${y}">
+  return `<section id="end" data-scale="${scale}" data-x="${width / 2}" data-y="${height / 2}">
   <style>
     #end { background: ${YELLOW} }
     #end .paper { position: absolute; inset: 0; background: #fff }
@@ -50,7 +36,6 @@ export async function logoScene({ width, height }) {
       </g>
     </g>
   </svg>
-  ${footer(BLACK, "", height > width)}
 </section>`;
 }
 
@@ -96,8 +81,5 @@ export function logoPlayer(end) {
       e.setAttribute("transform", `translate(${cx - 60 * (1 - out(at))} ${foot}) scale(${Math.max(0.001, back(at))}) translate(${-cx} ${-foot})`);
     });
     q(".domain").setAttribute("transform", `translate(0 ${-50 * (1 - out((u - 1.6) / 0.45))})`);
-    const p = q("footer");
-    p.style.opacity = clamp((u - 1.8) / 0.3);
-    p.style.transform = `translateY(${40 * (1 - out((u - 1.8) / 0.5))}px)`;
   };
 }
