@@ -14,6 +14,12 @@ substitutions:
   _INSTAGRAM_URL: ""
   # ID de medição do Google Analytics (G-...). Vazio desliga a tag.
   _GA_ID: G-940V7T7VHB
+  # ID do Pixel da Meta. Vazio desliga.
+  _META_PIXEL_ID: "1863987294723779"
+  # App da Meta que publica no @ofertamos e a configuração de login dele. Não são segredo:
+  # a chave INSTAGRAM_APP_SECRET fica só no console do Cloud Run.
+  _INSTAGRAM_APP_ID: "2271682590359620"
+  _INSTAGRAM_CONFIG_ID: "4524474347813606"
   # "1" mostra só a tela "em breve" (o /admin continua funcionando). "0" = site no ar (lançado em 17/12/2026).
   _EM_BREVE: "0"
 
@@ -29,6 +35,7 @@ steps:
       - --build-arg=NEXT_PUBLIC_WHATSAPP_URL=${_WHATSAPP_URL}
       - --build-arg=NEXT_PUBLIC_INSTAGRAM_URL=${_INSTAGRAM_URL}
       - --build-arg=NEXT_PUBLIC_GA_ID=${_GA_ID}
+      - --build-arg=NEXT_PUBLIC_META_PIXEL_ID=${_META_PIXEL_ID}
       - -t=${_REGION}-docker.pkg.dev/$PROJECT_ID/ofertamos/site:$SHORT_SHA
       - .
   - name: gcr.io/cloud-builders/docker
@@ -44,7 +51,7 @@ steps:
       - --allow-unauthenticated
       - --port=8080
       # Mantém as outras variáveis (chaves secretas cadastradas no console do Cloud Run).
-      - --update-env-vars=SUPABASE_URL=${_SUPABASE_URL},SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY},EM_BREVE=${_EM_BREVE}
+      - --update-env-vars=SUPABASE_URL=${_SUPABASE_URL},SUPABASE_ANON_KEY=${_SUPABASE_ANON_KEY},EM_BREVE=${_EM_BREVE},INSTAGRAM_APP_ID=${_INSTAGRAM_APP_ID},INSTAGRAM_CONFIG_ID=${_INSTAGRAM_CONFIG_ID}
 
   # Firebase Hosting na frente do Cloud Run (dominio proprio). Publica a regra que manda tudo ao servico.
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim

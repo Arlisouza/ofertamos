@@ -24,13 +24,13 @@ async function Connection({ searchParams }: { searchParams: Promise<{ conexao?: 
     return (
       <p className={`${BOX} border-amber-200 bg-amber-50 text-amber-900`}>
         Instagram ainda não conectado: você já pode revisar e aprovar, mas nada é publicado. Para conectar, cadastre
-        INSTAGRAM_APP_ID e INSTAGRAM_APP_SECRET no Cloud Run.
+        INSTAGRAM_APP_ID, INSTAGRAM_CONFIG_ID e INSTAGRAM_APP_SECRET no Cloud Run.
       </p>
     );
   }
   return (
     <p className={`${BOX} border-amber-200 bg-amber-50 text-amber-900`}>
-      {conexao === "erro" ? "A conexão não deu certo. " : ""}
+      {conexao === "erro" ? "A conexão não deu certo. Tente de novo e marque a conta @ofertamos. " : ""}
       {status === "vencido" ? "A conexão com o Instagram venceu." : "Instagram ainda não conectado: nada é publicado."}{" "}
       {/* Endereço que redireciona para fora do site: precisa ser um link comum. */}
       <a href="/admin/instagram/conectar" className="font-semibold text-marca hover:underline">

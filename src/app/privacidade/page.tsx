@@ -8,8 +8,8 @@ export default function PrivacyPage() {
   return (
     <Prose title="Política de privacidade">
       <p>
-        O Ofertamos não pede cadastro, nome, e-mail ou CPF. O site só usa cookies para medir as visitas, com
-        o Google Analytics, e só depois que você aceita.
+        O Ofertamos não pede cadastro, nome, e-mail ou CPF. O site só usa cookies do Google Analytics
+        {SITE.metaPixelId ? " e da Meta (Facebook e Instagram)" : null}, e só depois que você aceita.
       </p>
       <p>
         Quando você clica em uma oferta, registramos no nosso banco qual oferta foi clicada, a página do site em que
@@ -33,6 +33,22 @@ export default function PrivacyPage() {
         </a>
         .
       </p>
+      {SITE.metaPixelId ? (
+        <p>
+          Também só se você aceitar, usamos o Pixel da Meta. Ele informa à Meta as páginas e os produtos que você abre,
+          as buscas feitas no site e os cliques para as lojas, junto com o IP, o tipo de aparelho e os cookies do
+          navegador. Serve para medir as visitas e mostrar anúncios do Ofertamos no Facebook e no Instagram. A Meta pode
+          ligar esses dados à sua conta, e você controla isso em{" "}
+          <a href="https://www.facebook.com/adpreferences" className="text-marca-escuro">
+            preferências de anúncios
+          </a>
+          . Saiba mais na{" "}
+          <a href="https://www.facebook.com/privacy/policy" className="text-marca-escuro">
+            política de privacidade da Meta
+          </a>
+          .
+        </p>
+      ) : null}
       <p>
         <ChangeCookies />
       </p>
