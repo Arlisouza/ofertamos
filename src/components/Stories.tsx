@@ -94,6 +94,8 @@ function Viewer({
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
+    // Sem isto, o navegador põe o foco (e o contorno) no primeiro botão.
+    el?.focus();
     const overflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     return () => {
@@ -215,8 +217,9 @@ function Player({
           className="h-full w-full object-contain"
         />
         {/* Como nos stories: tocar à esquerda volta, à direita avança. */}
-        <button type="button" tabIndex={-1} aria-hidden onClick={() => onGo(index - 1)} className="absolute inset-y-0 left-0 w-1/3" />
-        <button type="button" tabIndex={-1} aria-hidden onClick={() => onGo(index + 1)} className="absolute inset-y-0 right-0 w-2/3" />
+        {/* São div, e não button, para não receber foco: o iPhone desenhava o contorno azul no meio do vídeo. */}
+        <div aria-hidden onClick={() => onGo(index - 1)} className="absolute inset-y-0 left-0 w-1/3 cursor-pointer [-webkit-tap-highlight-color:transparent]" />
+        <div aria-hidden onClick={() => onGo(index + 1)} className="absolute inset-y-0 right-0 w-2/3 cursor-pointer [-webkit-tap-highlight-color:transparent]" />
         <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-3">
           <div className="flex gap-1" aria-hidden>
             {Array.from({ length: total }, (_, i) => (
