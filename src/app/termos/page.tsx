@@ -1,4 +1,5 @@
 import { Prose } from "@/components/Prose";
+import { SITE } from "@/lib/site";
 
 export const metadata = { title: "Termos de uso", alternates: { canonical: "/termos" } };
 
@@ -20,7 +21,8 @@ export default function TermsPage() {
       <p>
         A compra é feita diretamente na loja escolhida e segue as regras dela, inclusive sobre
         pagamento, entrega, troca, garantia e direito de arrependimento (Código de Defesa do
-        Consumidor).
+        Consumidor). A responsabilidade pela venda é totalmente da loja de destino. O Ofertamos não
+        participa da venda.
       </p>
       <h2>4. Links de afiliado</h2>
       <p>
@@ -31,6 +33,11 @@ export default function TermsPage() {
       <p>
         O tratamento de dados segue a nossa <a href="/privacidade">Política de privacidade</a> e a
         LGPD.
+      </p>
+      <h2>6. Responsável pelo site</h2>
+      <p>
+        Responsável pela produção do site: CNPJ {SITE.cnpj}. Contato:{" "}
+        <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.
       </p>
     </Prose>
   );

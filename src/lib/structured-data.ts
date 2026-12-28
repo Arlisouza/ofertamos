@@ -17,6 +17,7 @@ export function siteData() {
         alternateName: "Ofertamos.com.br",
         url: SITE.url,
         logo: abs("/marca/ofertamos-logo.png"),
+        taxID: SITE.cnpj,
         ...(SITE.contactEmail ? { email: SITE.contactEmail } : {}),
         ...(social.length ? { sameAs: social } : {}),
       },
