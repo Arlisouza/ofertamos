@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { SAMPLE_OFFERS } from "./sample-data";
 import { getAdminClient, getPublicClient } from "./supabase";
 import { balance, interleave } from "./mix";
+import { gate } from "./gate";
 import { mainWord, matchesAll, relevance } from "./terms";
 import type { Guide } from "./guides";
 import type { CardOffer, Offer, OfferInput, OfferPage, StoryOffer } from "./types";
@@ -10,6 +11,12 @@ export const OFFERS_TAG = "offers";
 
 /** Todo anúncio precisa ter foto (Arli, 27/12/2026). O filtro também descarta nulo e vazio. */
 const HAS_PHOTO = "http%";
+
+/**
+ * A página inicial faz dezenas de buscas. Todas de uma vez, elas travavam o banco e passavam do tempo limite,
+ * o que derrubou a publicação do site em 28/12/2026.
+ */
+const oneOfFew = gate(3);
 
 export interface OfferQuery {
   source?: string;
@@ -72,11 +79,11 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
   }
 
-  let { data, error } = await q;
+  let { data, error } = await oneOfFew(() => q);
   // Com a sincronização gravando, o banco às vezes passa do tempo limite (57014). Sem repetir, a publicação do site falha.
   for (let wait = 1000; error?.code === "57014" && wait <= 4000; wait *= 2) {
     await new Promise((resolve) => setTimeout(resolve, wait + Math.random() * 1000));
-    ({ data, error } = await q);
+    ({ data, error } = await oneOfFew(() => q));
   }
   if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
   return (data ?? []).map(normalize).map(withCheckedPrice);
