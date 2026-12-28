@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { OFFERS_TAG } from "@/lib/offers";
 import { getAdminClient, getPublicClient } from "@/lib/supabase";
 import type { Offer } from "@/lib/types";
+import { at, dayOf } from "./dates";
 import type { InstagramPost, PostOffer } from "./types";
 
 export const INSTAGRAM_TAG = "instagram";
@@ -62,14 +63,14 @@ export async function listDue(now: Date): Promise<InstagramPost[]> {
   return (data ?? []) as InstagramPost[];
 }
 
-/** Reels que ainda vão sair, do mais próximo ao mais distante. */
+/** Reels de hoje em diante. Os de hoje entram mesmo depois do horário, porque ainda dá para escolher outro no painel. */
 export async function listUpcomingReels(): Promise<InstagramPost[]> {
   const { data, error } = await getAdminClient()
     .from(TABLE)
     .select("*")
     .eq("template", "reel")
     .in("status", ["rascunho", "erro", "aprovado"])
-    .gt("scheduled_at", new Date().toISOString())
+    .gte("scheduled_at", at(dayOf(new Date()), "00:00").toISOString())
     .order("scheduled_at");
   if (error) throw new Error(`Erro ao ler os reels: ${error.message}`);
   return (data ?? []) as InstagramPost[];
