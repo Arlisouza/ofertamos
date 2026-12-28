@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -16,22 +17,26 @@ import soundfile as sf
 import torch
 import torchaudio
 from faster_whisper import WhisperModel
+from huggingface_hub import hf_hub_download
 from num2words import num2words
-from qwen_tts import Qwen3TTSModel
 
-# Voz aprovada pelo Arli em 27/12/2026: brasileira e sintética (pf_dora, do Kokoro), usada como referência.
-REFERENCE = Path(__file__).with_name("voz-referencia.wav")
-REFERENCE_TEXT = (
-    "Oi, gente! Hoje eu trouxe três achados bem legais pra deixar o seu dia a dia mais fácil. "
-    "De verdade, eu adorei todos, e o preço está ótimo."
-)
-# Versões fixas, para a voz não mudar sozinha. As variáveis servem para usar uma cópia local.
-VOICE = os.environ.get("MODELO_VOZ", "Qwen/Qwen3-TTS-12Hz-1.7B-Base")
-VOICE_REVISION = "fd4b254389122332181a7c3db7f27e918eec64e3"
+# O kokoro importa a parte de inglês do misaki, que traz pacotes pesados e não é usada aqui.
+sys.modules["misaki.en"] = types.ModuleType("misaki.en")
+sys.modules["misaki.en"].MToken = sys.modules["misaki.en"].G2P = object
+from kokoro import KModel  # noqa: E402
+from misaki.espeak import EspeakG2P  # noqa: E402
+
+# Voz sintética feminina do Kokoro. Os sons vêm do espeak em "pt-br", por isso o sotaque é sempre o do Brasil.
+# O modelo anterior imitava uma gravação e, conforme o texto, puxava para Portugal (recusado em 28/12/2026).
+VOICE_REPO = "hexgrad/Kokoro-82M"
+VOICE_REVISION = "f3ff3571791e39611d31c381e3a41a3af07b4987"
+VOICE = "pf_dora"
+# A voz é sempre igual para o mesmo texto: outra velocidade é o que dá uma gravação diferente.
+SPEEDS = (1.08, 1.04, 1.12, 1.0)
+PAUSE = 0.23
 LISTENER = os.environ.get("MODELO_ESCUTA", "Systran/faster-whisper-small")
 LISTENER_REVISION = "536b0662742c02347bc0e980a01041f333bce120"
 
-TRIES = 4
 # A transcrição erra uma ou outra palavra ("Afertamos"), por isso o texto não precisa bater por inteiro.
 MIN_MATCH = 0.85
 MAX_SILENCE = 1.5
@@ -99,36 +104,52 @@ def trim(audio: np.ndarray, rate: int) -> np.ndarray:
     return audio[max(0, loud[0] - 3) * step : (loud[-1] + 8) * step]
 
 
+class Speaker:
+    def __init__(self) -> None:
+        get = lambda name: hf_hub_download(VOICE_REPO, name, revision=VOICE_REVISION)
+        self.phonemes = EspeakG2P(language="pt-br")
+        self.model = KModel(config=get("config.json"), model=get("kokoro-v1_0.pth")).eval()
+        self.voice = torch.load(get(f"voices/{VOICE}.pt"), weights_only=True)
+        self.rate = 24000
+
+    def say(self, text: str, speed: float) -> np.ndarray:
+        """Uma frase por vez, com uma pausa curta entre elas."""
+        parts = []
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            sounds = self.phonemes(sentence)
+            with torch.inference_mode():
+                parts.append(self.model(sounds, self.voice[len(sounds) - 1], speed).numpy())
+            parts.append(np.zeros(int(PAUSE * self.rate)))
+        return np.concatenate(parts).astype(np.float32)
+
+
 def main() -> None:
     script = json.loads(Path(sys.argv[1]).read_text())
     out = Path(sys.argv[2])
     text = " ".join(line["text"] for line in script["lines"])
     torch.set_num_threads(os.cpu_count() or 4)
 
-    local = lambda name, revision: {} if Path(name).exists() else {"revision": revision}
-    voice = Qwen3TTSModel.from_pretrained(VOICE, device_map="cpu", dtype=torch.float32, **local(VOICE, VOICE_REVISION))
-    listener = WhisperModel(LISTENER, device="cpu", compute_type="int8", **local(LISTENER, LISTENER_REVISION))
+    speaker = Speaker()
+    revision = {} if Path(LISTENER).exists() else {"revision": LISTENER_REVISION}
+    listener = WhisperModel(LISTENER, device="cpu", compute_type="int8", **revision)
 
     reason = ""
-    for attempt in range(TRIES):
-        # A semente 2 é a da gravação aprovada. Cada "gravar outra vez" pula para um grupo novo.
-        torch.manual_seed(2 + script["take"] * TRIES + attempt)
-        wavs, rate = voice.generate_voice_clone(
-            text=text, language="Portuguese", ref_audio=str(REFERENCE), ref_text=REFERENCE_TEXT
-        )
+    for attempt in range(len(SPEEDS)):
+        # Cada "gravar outra vez" começa por outra velocidade.
+        audio = speaker.say(text, SPEEDS[(script["take"] + attempt) % len(SPEEDS)])
         try:
-            audio = trim(np.asarray(wavs[0], dtype=np.float32), rate)
-            sf.write(out / "voz.wav", audio, rate)
-            heard = listen(listener, audio, rate)
+            audio = trim(audio, speaker.rate)
+            sf.write(out / "voz.wav", audio, speaker.rate)
+            heard = listen(listener, audio, speaker.rate)
             print("ouvido:", " ".join(w for w, *_ in heard), flush=True)
             times = align(script["lines"], heard)
         except ValueError as err:
             reason = str(err)
             print(f"tentativa {attempt + 1}: {reason}", flush=True)
             continue
-        (out / "tempos.json").write_text(json.dumps({"seconds": len(audio) / rate, "lines": times}))
+        (out / "tempos.json").write_text(json.dumps({"seconds": len(audio) / speaker.rate, "lines": times}))
         return
-    (out / "motivo.txt").write_text(f"Em {TRIES} gravações, {reason}.")
+    (out / "motivo.txt").write_text(f"Em {len(SPEEDS)} gravações, {reason}.")
     sys.exit(3)
 
 

@@ -54,7 +54,7 @@ jobs:
       - name: Instalar o gerador
         working-directory: reels
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
           pip install -q -r requirements.txt
           npm ci --silent
       - name: Gerar o que está na fila

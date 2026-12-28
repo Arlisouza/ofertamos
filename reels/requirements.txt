@@ -2,6 +2,9 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.16.0
 torchaudio==2.11.1
-qwen-tts==0.1.1
+kokoro==0.7.16
+misaki==0.7.4
+phonemizer-fork==3.3.2
 faster-whisper==1.2.1
+transformers==4.57.3
 num2words==0.5.14
