@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/",
     ...(offers.some((o) => o.campaign === "natal") ? ["/natal"] : []),
     ...(offers.some((o) => o.ships_from_brazil) ? ["/ja-no-brasil"] : []),
+    ...(offers.some((o) => o.made_in_brazil) ? ["/fabricado-no-brasil"] : []),
     "/cupons",
     ...CATEGORIES.filter((c) => categories.has(c.slug)).map((c) => `/categoria/${c.slug}`),
     "/sobre",

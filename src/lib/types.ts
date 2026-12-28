@@ -31,6 +31,8 @@ export interface Offer {
   campaign?: string | null;
   /** true = sai do Brasil; false = vem de fora; null = a loja não informa ou ainda não foi conferida. */
   ships_from_brazil?: boolean | null;
+  /** Fabricado no Brasil, segundo o vendedor. Não diz de onde o produto é enviado. */
+  made_in_brazil?: boolean | null;
   featured: boolean;
   active: boolean;
   manual: boolean;

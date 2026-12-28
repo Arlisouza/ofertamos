@@ -33,6 +33,8 @@ jobs:
           for parte in 1 2 3; do chamar "source=aliexpress&parte=$parte&partes=3"; done
           chamar "source=aliexpress-precos"
           chamar "source=awin"
+          # Produtos da Shopee fabricados no Brasil (lista diária).
+          chamar "source=shopee-fabricados"
           # Confere quais produtos do AliExpress já estão no Brasil (uma chamada da API por produto).
           for parte in 1 2 3; do chamar "source=aliexpress-origem&parte=$parte&partes=3"; done
           [ "$falhas" -eq 0 ]

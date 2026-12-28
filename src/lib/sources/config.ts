@@ -69,6 +69,13 @@ export const SYNC_CONFIG = {
     /** E os demais, depois destes. */
     recheckOthersDays: 14,
   },
+  /** Lista diária da Shopee (seção "Fabricado no Brasil"). */
+  shopeeFeed: {
+    /** Tempo para buscar links de afiliado de produtos novos; os que faltarem ficam para a próxima vez. */
+    budgetMs: 200_000,
+    /** Preço lido pela API há menos tempo que isto é mais novo que o da lista e não é trocado. */
+    keepApiPriceHours: 24,
+  },
   awin: {
     /** Máximo de produtos lidos por feed (feeds podem ter centenas de milhares). */
     maxPerFeed: 20_000,

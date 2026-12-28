@@ -37,13 +37,21 @@ const allVerticals = [
   { href: "/", label: "Ofertas do dia", icon: "flame" as const },
   { href: "/cupons", label: "Cupons", icon: "ticket" as const },
   { href: "/ja-no-brasil", label: "Já no Brasil", icon: "truck" as const },
+  { href: "/fabricado-no-brasil", label: "Fabricado no Brasil", icon: "factory" as const },
   ...navCategories.map((c) => ({ href: `/categoria/${c.slug}`, label: c.name, slug: c.slug })),
 ];
 
 async function Header() {
-  // O atalho só aparece quando há oferta com envio do Brasil confirmado.
-  const inBrazil = await listOffers({ inBrazil: true, limit: 1 }).catch(() => []);
-  const verticals = allVerticals.filter((v) => v.href !== "/ja-no-brasil" || inBrazil.length > 0);
+  // Estes atalhos só aparecem quando a página tem ofertas.
+  const [inBrazil, madeInBrazil] = await Promise.all([
+    listOffers({ inBrazil: true, limit: 1 }).catch(() => []),
+    listOffers({ madeInBrazil: true, limit: 1 }).catch(() => []),
+  ]);
+  const verticals = allVerticals.filter(
+    (v) =>
+      (v.href !== "/ja-no-brasil" || inBrazil.length > 0) &&
+      (v.href !== "/fabricado-no-brasil" || madeInBrazil.length > 0),
+  );
   return (
     <header>
       <div className="border-b border-zinc-200 bg-white">
