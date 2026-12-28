@@ -1,10 +1,10 @@
 import { cacheLife } from "next/cache";
 import { categorize } from "./catalog";
 import { interleave } from "./mix";
-import { feedPage, searchStored, toCard } from "./offers";
+import { feedPage, pausedKeys, searchStored, toCard } from "./offers";
 import { aliexpressConfigured, searchAliExpress } from "./sources/aliexpress";
 import { searchShopee, shopeeConfigured } from "./sources/shopee";
-import { mainWord, matchesAll } from "./terms";
+import { mainWord, matchesAll, relevance } from "./terms";
 import type { CardOffer, OfferInput, OfferPage } from "./types";
 
 type StoreSearch = (term: string, page: number) => Promise<{ offers: OfferInput[]; more: boolean }>;
@@ -14,6 +14,24 @@ const LIVE_STORES: { name: string; configured: () => boolean; search: StoreSearc
   { name: "Shopee", configured: shopeeConfigured, search: (term, page) => searchShopee(term, { page }) },
   { name: "AliExpress", configured: aliexpressConfigured, search: searchAliExpress },
 ];
+
+/** Quanto a busca espera cada loja. Passou disso, mostra o que já tem; a resposta fica em cache para a próxima vez. */
+const STORE_WAIT_MS = 6000;
+
+type Part = { offers: CardOffer[]; more: boolean };
+
+/** Uma origem lenta ou com erro (loja ou banco) não derruba nem segura a busca inteira. */
+async function orEmpty(name: string, part: Promise<Part>): Promise<Part> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<Part>((resolve) => {
+    timer = setTimeout(() => resolve({ offers: [], more: true }), STORE_WAIT_MS);
+  });
+  const safe = part.catch((err: Error) => {
+    console.error(`Busca falhou em ${name}:`, err.message);
+    return { offers: [], more: false };
+  });
+  return Promise.race([safe, late]).finally(() => clearTimeout(timer));
+}
 
 /** Trava de segurança contra robôs; as lojas param de responder bem antes disso. */
 const MAX_PAGE = 100;
@@ -41,16 +59,13 @@ export function searchTerm(raw: string): string | null {
  * intercalados. Uma loja com erro não derruba as outras.
  */
 async function results(term: string, page: number): Promise<{ offers: CardOffer[]; more: boolean }> {
-  const parts = await Promise.all([
-    searchStored(term, page),
-    ...LIVE_STORES.filter((s) => s.configured()).map((s) =>
-      livePage(s.name, term, page).catch((err: Error) => {
-        console.error(`Busca ao vivo falhou na ${s.name}:`, err.message);
-        return { offers: [] as CardOffer[], more: false };
-      }),
-    ),
+  const [paused, ...parts] = await Promise.all([
+    pausedKeys().catch(() => [] as string[]),
+    orEmpty("banco", searchStored(term, page)),
+    ...LIVE_STORES.filter((s) => s.configured()).map((s) => orEmpty(s.name, livePage(s.name, term, page))),
   ]);
-  const seen = new Set<string>();
+  // Oferta pausada no painel também não volta pela busca ao vivo.
+  const seen = new Set<string>(paused);
   const bySource = new Map<string, CardOffer[]>();
   for (const o of parts.flatMap((p) => p.offers)) {
     const key = `${o.source}-${o.external_id}`;
@@ -58,8 +73,15 @@ async function results(term: string, page: number): Promise<{ offers: CardOffer[
     seen.add(key);
     bySource.set(o.source, [...(bySource.get(o.source) ?? []), o]);
   }
+  // Em cada loja, primeiro o que mais combina com a busca; depois as lojas são intercaladas.
+  const ranked = [...bySource.values()].map((list) =>
+    list
+      .map((o) => ({ o, score: relevance(o.title, term) }))
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.o),
+  );
   return {
-    offers: interleave([...bySource.values()]),
+    offers: interleave(ranked),
     more: page < MAX_PAGE && parts.some((p) => p.more),
   };
 }
@@ -74,7 +96,7 @@ export async function searchPage(term: string, cursor = "1"): Promise<OfferPage>
   const main = mainWord(term);
 
   if (/^\d+$/.test(cursor)) {
-    const page = Math.max(1, Number(cursor));
+    const page = Math.min(MAX_PAGE, Math.max(1, Number(cursor)));
     const { offers, more } = await results(term, page);
     const next = more ? String(page + 1) : main ? "s1" : "f";
     if (offers.length === 0 && !more) return searchPage(term, next);
@@ -82,7 +104,7 @@ export async function searchPage(term: string, cursor = "1"): Promise<OfferPage>
   }
 
   if (main && /^s\d+$/.test(cursor)) {
-    const page = Math.max(1, Number(cursor.slice(1)));
+    const page = Math.min(MAX_PAGE, Math.max(1, Number(cursor.slice(1))));
     const { offers, more } = await results(main, page);
     const next = more ? `s${page + 1}` : "f";
     if (offers.length === 0 && !more) return searchPage(term, next);

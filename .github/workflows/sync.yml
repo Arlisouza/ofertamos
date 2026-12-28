@@ -6,6 +6,11 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
 
+# Uma sincronização por vez: duas juntas dobram as chamadas às lojas, que já recusam parte delas.
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -32,7 +37,7 @@ jobs:
           for parte in 1 2 3 4; do chamar "source=shopee&parte=$parte&partes=4"; done
           for parte in 1 2 3; do chamar "source=aliexpress&parte=$parte&partes=3"; done
           chamar "source=aliexpress-precos"
-          chamar "source=awin"
+          chamar "source=awin&parte=1&partes=1"
           # Produtos da Shopee fabricados no Brasil (lista diária).
           chamar "source=shopee-fabricados"
           # Confere quais produtos do AliExpress já estão no Brasil (uma chamada da API por produto).

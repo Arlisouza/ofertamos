@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { categorize } from "../catalog";
 import { parsePrice } from "../format";
-import { fold, searchTerms } from "../terms";
+import { relevance } from "../terms";
 import type { Collected, OfferInput } from "../types";
 import { keywordsOf, SYNC_CONFIG, type SyncSlice } from "./config";
 
@@ -109,6 +109,8 @@ async function aeRequestOnce(method: string, extra: Record<string, string>) {
     headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
     body: new URLSearchParams(params),
     cache: "no-store",
+    // Sem limite, uma chamada presa seguraria a fila inteira.
+    signal: AbortSignal.timeout(15_000),
   });
   const json = await res.json();
   if (!res.ok || json.error_response) {
@@ -119,7 +121,12 @@ async function aeRequestOnce(method: string, extra: Record<string, string>) {
 
 function toOffers(json: Record<string, unknown>, key: string, minDiscount: number): OfferInput[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const result = (json as any)[key]?.resp_result?.result;
+  const resp = (json as any)[key]?.resp_result;
+  // 405 = nenhum produto. Outro código é erro, e não uma lista vazia.
+  if (resp?.resp_code && ![200, 405].includes(Number(resp.resp_code))) {
+    throw new Error(`AliExpress API: ${String(resp.resp_msg ?? resp.resp_code)}`);
+  }
+  const result = resp?.result;
   const raw = result?.products?.product ?? result?.products ?? [];
   const products: AeProduct[] = Array.isArray(raw) ? raw : [];
   const offers: OfferInput[] = [];
@@ -174,9 +181,9 @@ export async function searchAliExpress(
     });
     return toOffers(json, "aliexpress_affiliate_product_query_response", 0);
   };
-  // A primeira página lê três da API, para ter mais candidatos na ordenação por relevância.
-  // As seguintes leem uma só (a fila espaça as chamadas).
-  const pages = await Promise.allSettled(page === 1 ? [read(1), read(2), read(3)] : [read(page + 2)]);
+  // A primeira página lê duas da API, para ter mais candidatos na ordenação por relevância. As seguintes
+  // leem uma só: a fila espaça as chamadas em mais de 1 segundo, e quem busca está esperando.
+  const pages = await Promise.allSettled(page === 1 ? [read(1), read(2)] : [read(page + 1)]);
   if (pages.every((r) => r.status === "rejected")) throw (pages[0] as PromiseRejectedResult).reason;
   const last = pages[pages.length - 1];
   const more = last.status === "rejected" || last.value.length > 0;
@@ -185,23 +192,10 @@ export async function searchAliExpress(
     .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .filter((o) => !seen.has(o.external_id) && seen.add(o.external_id) && !SUSPECT_TITLE.test(o.title));
 
-  const terms = searchTerms(keyword);
-  if (terms.length === 0) return { offers, more };
-  const phrase = terms.join(" ");
   const scored = offers
-    .map((o, i) => {
-      const title = fold(o.title);
-      const words = title.split(/[^a-z0-9]+/).map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w));
-      const hits = terms.filter((t) => title.includes(t)).length;
-      // Exato: todas as palavras, e de preferência na ordem buscada e no começo do título.
-      let score = hits * 10;
-      if (hits === terms.length) score += 20;
-      if (words.join(" ").includes(phrase)) score += 15;
-      if (words.slice(0, 4).includes(terms[0])) score += 5;
-      return { o, hits, score, i };
-    })
-    .filter((x) => x.hits > 0)
-    .sort((a, b) => b.score - a.score || a.i - b.i);
+    .map((o) => ({ o, score: relevance(o.title, keyword) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
   return { offers: scored.map((x) => x.o), more };
 }
 
@@ -294,9 +288,9 @@ export async function fetchAliExpressOffers(slice: SyncSlice, deliveryDays?: num
   let failures = 0;
   let lastError: unknown;
   for (const keyword of keywordsOf(slice)) {
-    let json;
+    let found: OfferInput[];
     try {
-      json = await aeRequest("aliexpress.affiliate.product.query", {
+      const json = await aeRequest("aliexpress.affiliate.product.query", {
         ...COMMON,
         keywords: keyword,
         page_no: String((slice.round % rounds) + 1),
@@ -305,12 +299,13 @@ export async function fetchAliExpressOffers(slice: SyncSlice, deliveryDays?: num
         ...(deliveryDays ? { delivery_days: String(deliveryDays) } : {}),
         tracking_id: process.env.ALIEXPRESS_TRACKING_ID!,
       });
+      found = toOffers(json, "aliexpress_affiliate_product_query_response", minDiscount);
     } catch (err) {
       failures++;
       lastError = err;
       continue;
     }
-    for (const o of toOffers(json, "aliexpress_affiliate_product_query_response", minDiscount)) {
+    for (const o of found) {
       if (SUSPECT_TITLE.test(o.title)) continue;
       offers.set(o.external_id, o);
     }

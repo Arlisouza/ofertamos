@@ -9,15 +9,17 @@ Feito com Next.js 16 + Supabase (Postgres). Hospedagem: Google Cloud Run.
 
 | Loja | Como entra | Frequência |
 |---|---|---|
-| Shopee | Automático, Open API de afiliados | De hora em hora |
-| AliExpress | Automático, Affiliate API | De hora em hora |
-| Lojas da Awin | Automático, feeds de produtos | De hora em hora (a loja costuma atualizar o feed 1x por dia) |
+| Shopee | Automático, Open API de afiliados | Umas 5 vezes por dia |
+| AliExpress | Automático, Affiliate API | Umas 5 vezes por dia |
+| Lojas da Awin | Automático, feeds de produtos | Umas 5 vezes por dia (a loja costuma atualizar o feed 1x por dia) |
 | Mercado Livre | Manual, pelo painel `/admin` | Quando você cadastrar |
 | Magalu | Manual, pelo painel `/admin` | Quando você cadastrar |
+| Shein e Temu | Manual, pelo painel `/admin` | Quando você cadastrar |
 | Amazon | Manual pelo painel; automático depois de 10 vendas em 30 dias (Creators API, a implementar) | |
 
 Ofertas automáticas que somem da loja por 48 horas são pausadas sozinhas. Ofertas manuais só
-saem do ar quando você pausa no painel.
+saem do ar quando você pausa no painel. Oferta pausada no painel continua pausada: a sincronização
+não a coloca de volta no ar.
 
 **Listas sem fim:** a página inicial, as categorias e a busca misturam as ofertas de todas as lojas e
 carregam mais conforme a pessoa rola a tela (`/api/ofertas`). A busca junta as ofertas do banco com o
@@ -52,12 +54,12 @@ O site roda no **Cloud Run** (região São Paulo, `southamerica-east1`). A cada 
    implantar nova revisão > Variáveis, cadastre as variáveis secretas de `.env.example`
    (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`,
    `CRON_SECRET` e as das lojas). Elas ficam guardadas nos próximos deploys.
-5. **Domínio**: em Cloud Run > Gerenciar domínios personalizados, adicione
-   `ofertamos.com.br` e configure o DNS no seu registrador.
+5. **Domínio**: `ofertamos.com.br` aponta para o Firebase Hosting, que repassa as visitas ao Cloud Run
+   (`firebase.json`). O DNS fica no registro.br.
 6. **Sincronização automática**: neste repositório do GitHub, em Settings > Secrets and
-   variables > Actions, crie `SITE_URL` (ex.: `https://ofertamos.com.br`) e `CRON_SECRET`
-   (o mesmo valor do Cloud Run). O workflow `.github/workflows/sync.yml` chama o site de hora
-   em hora.
+   variables > Actions, crie `CRON_SECRET` (o mesmo valor do Cloud Run). O workflow
+   `.github/workflows/sync.yml` chama o Cloud Run direto. Ele está marcado para toda hora, mas o GitHub
+   costuma rodar só umas 5 vezes por dia. Quando uma loja falha, a rodada aparece em vermelho.
 
 O site também roda na Vercel sem mudanças, se preferir.
 

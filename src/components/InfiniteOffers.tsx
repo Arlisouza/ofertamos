@@ -100,7 +100,7 @@ export function InfiniteOffers({
       {next && status !== "loading" && (autoLeft === 0 || status === "error") ? (
         <div className="mt-8 text-center">
           {status === "error" ? (
-            <p className="mb-3 text-sm text-zinc-600">Não deu para carregar mais ofertas agora.</p>
+            <p role="alert" className="mb-3 text-sm text-zinc-600">Não deu para carregar mais ofertas agora.</p>
           ) : null}
           <button
             type="button"

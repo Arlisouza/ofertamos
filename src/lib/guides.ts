@@ -309,7 +309,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "E os descontos que aparecem no Ofertamos?",
-        text: ["O preço anterior e o preço atual vêm da loja. Nós calculamos a porcentagem entre os dois, mas não temos como garantir que o preço anterior foi praticado. Por isso, faça essa conferência antes de comprar."],
+        text: ["O preço atual e o desconto vêm da loja. Quando ela informa só a porcentagem, o preço anterior é uma conta nossa a partir dela. Não temos como garantir que o preço anterior foi praticado. Por isso, faça essa conferência antes de comprar."],
       },
     ],
     sources: [

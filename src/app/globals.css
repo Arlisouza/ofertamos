@@ -8,6 +8,13 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+/* Página da oferta no celular: espaço para a barra de compra não cobrir o fim do rodapé. */
+@media (max-width: 767px) {
+  body:has([data-barra-compra]) {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Cores da marca Ofertamos (do logotipo) */
 @theme {
   --color-marca: #e61d24;

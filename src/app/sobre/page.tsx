@@ -10,10 +10,10 @@ export const metadata = {
 
 export default function AboutPage() {
   return (
-    <Prose title="Sobre o Ofertamos" intro="Sempre o melhor preço, sem perder tempo.">
+    <Prose title="Sobre o Ofertamos" intro="Ofertas de várias lojas em um só lugar.">
       <p>
         O Ofertamos reúne promoções de várias lojas online para você encontrar
-        o melhor preço sem precisar visitar cada site.
+        boas ofertas sem precisar visitar cada site.
       </p>
       <h2>Como escolhemos as ofertas</h2>
       <ul>
@@ -24,7 +24,7 @@ export default function AboutPage() {
         <li>O valor da comissão não muda a ordem das listas.</li>
       </ul>
       <p>
-        A seleção é automática e nós não testamos os produtos. O preço anterior é informado pela loja. Veja{" "}
+        A seleção é automática e nós não testamos os produtos. O preço anterior riscado vem da loja, ou do desconto que ela informa. Veja{" "}
         <Link href="/guias/como-saber-se-o-desconto-e-real">como saber se o desconto é real</Link>.
       </p>
       <h2>Transparência</h2>

@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { SAMPLE_OFFERS } from "./sample-data";
 import { getAdminClient, getPublicClient } from "./supabase";
 import { balance, interleave } from "./mix";
+import { mainWord, matchesAll, relevance } from "./terms";
 import type { Guide } from "./guides";
 import type { CardOffer, Offer, OfferInput, OfferPage, StoryOffer } from "./types";
 
@@ -270,30 +271,55 @@ export async function feedPage(filter: FeedFilter, cursor?: string): Promise<Off
 }
 
 const SEARCH_PAGE = 40;
+/** Quantas ofertas do banco entram em uma busca. Depois delas, seguem as das lojas, ao vivo. */
+const SEARCH_POOL = 200;
 
-/** Ofertas do banco para um termo, por página (a primeira é 1). */
-export async function searchStored(term: string, page: number): Promise<{ offers: CardOffer[]; more: boolean }> {
+/** Ofertas do banco para um termo, das que mais combinam para as que menos combinam. */
+export async function storedMatches(term: string): Promise<CardOffer[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(OFFERS_TAG);
 
   const db = getPublicClient();
-  const from = (page - 1) * SEARCH_PAGE;
+  let hits: CardOffer[];
   if (!db) {
-    const hits = SAMPLE_OFFERS.filter((o) => o.title.toLowerCase().includes(term.toLowerCase()));
-    return { offers: hits.slice(from, from + SEARCH_PAGE), more: hits.length > from + SEARCH_PAGE };
+    hits = SAMPLE_OFFERS.filter((o) => matchesAll(o.title, term)).map(toCard);
+  } else {
+    const { data, error } = await db
+      .from("offers")
+      .select(CARD_COLUMNS)
+      .eq("active", true)
+      .like("image_url", HAS_PHOTO)
+      .textSearch("title", term, { type: "websearch", config: "portuguese" })
+      // Não ordenar só por id: o banco percorre a tabela inteira em vez do índice de texto e passa do tempo limite.
+      .order("updated_at", { ascending: false })
+      .order("id")
+      .limit(SEARCH_POOL);
+    if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
+    hits = (data ?? []).map(toCard);
   }
-  const { data, error } = await db
-    .from("offers")
-    .select(CARD_COLUMNS)
-    .eq("active", true)
-    .like("image_url", HAS_PHOTO)
-    .textSearch("title", term, { type: "websearch", config: "portuguese" })
-    .order("id")
-    .range(from, from + SEARCH_PAGE); // uma linha a mais, só para saber se há próxima página
-  if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
-  const rows = (data ?? []).map(toCard);
-  return { offers: rows.slice(0, SEARCH_PAGE), more: rows.length > SEARCH_PAGE };
+  return hits
+    .map((o) => ({ o, score: relevance(o.title, term) }))
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.o);
+}
+
+/** Uma página de `storedMatches` (a primeira é 1). */
+export async function searchStored(term: string, page: number): Promise<{ offers: CardOffer[]; more: boolean }> {
+  const hits = await storedMatches(term);
+  const from = (page - 1) * SEARCH_PAGE;
+  return { offers: hits.slice(from, from + SEARCH_PAGE), more: hits.length > from + SEARCH_PAGE };
+}
+
+/** Ofertas parecidas, para a página da oferta: mesmo tipo de produto e, se faltar, a mesma categoria. */
+export async function listSimilar(offer: Pick<Offer, "id" | "title" | "category_slug">, limit = 10): Promise<CardOffer[]> {
+  const [same, category] = await Promise.all([
+    storedMatches(mainWord(offer.title) ?? offer.title).catch(() => [] as CardOffer[]),
+    listBalanced({ category: offer.category_slug, limit: limit * 2 }),
+  ]);
+  const bySource = MIX_SOURCES.map((s) => same.filter((o) => o.source === s && o.id !== offer.id));
+  const seen = new Set<string | undefined>([offer.id]);
+  return [...balance(bySource, limit), ...category.map(toCard)].filter((o) => !seen.has(o.id) && seen.add(o.id)).slice(0, limit);
 }
 
 /** Só os campos do cartão: a comissão e os dados internos não vão para o navegador. */
@@ -323,13 +349,13 @@ export async function getOffer(id: string): Promise<Offer | null> {
   const db = getPublicClient();
   if (!db) return SAMPLE_OFFERS.find((o) => o.id === id) ?? null;
 
-  const { data, error } = await db.from("offers").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await db.from("offers").select("*").eq("id", id).eq("active", true).maybeSingle();
   if (error) throw new Error(`Erro ao buscar oferta: ${error.message}`);
   return data ? normalize(data) : null;
 }
 
 /** Limite de endereços por arquivo de sitemap é 50.000; a folga fica para as páginas fixas. */
-const SITEMAP_MAX_OFFERS = 45_000;
+const SITEMAP_MAX_OFFERS = 49_900;
 /** O Supabase devolve no máximo 1.000 linhas por consulta. */
 const SITEMAP_PAGE = 1000;
 
@@ -367,6 +393,35 @@ export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
 
 // ---------- Escrita (somente servidor) ----------
 
+/**
+ * Ofertas pausadas por uma pessoa no painel ("loja-código"). Pausar marca a oferta como manual, e é a
+ * combinação manual + inativa que a sincronização respeita.
+ */
+export async function pausedKeys(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(OFFERS_TAG);
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return [];
+  return readPausedKeys();
+}
+
+async function readPausedKeys(): Promise<string[]> {
+  const db = getAdminClient();
+  const keys: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db
+      .from("offers")
+      .select("source, external_id")
+      .eq("active", false)
+      .eq("manual", true)
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw new Error(`Erro ao ler ofertas pausadas: ${error.message}`);
+    keys.push(...(data ?? []).map((r) => `${r.source}-${r.external_id}`));
+    if ((data ?? []).length < 1000) return keys;
+  }
+}
+
 /** Grava ou atualiza ofertas vindas de um coletor. Retorna quantas foram gravadas. */
 export async function upsertOffers(offers: OfferInput[]): Promise<number> {
   if (offers.length === 0) return 0;
@@ -374,7 +429,10 @@ export async function upsertOffers(offers: OfferInput[]): Promise<number> {
   const now = new Date().toISOString();
   // Sem "manual" definido, a linha nova recebe o padrão do banco (false) e uma oferta
   // cadastrada à mão continua manual, para a sincronização não desativá-la depois.
-  const rows = offers.map(({ manual, ...o }) => ({
+  // Oferta pausada no painel não volta ao ar sozinha.
+  const paused = new Set(await readPausedKeys());
+  const allowed = offers.filter((o) => !paused.has(`${o.source}-${o.external_id}`));
+  const rows = allowed.map(({ manual, ...o }) => ({
     ...o,
     ...(manual === undefined ? {} : { manual }),
     active: true,
@@ -412,10 +470,19 @@ export async function deactivateStale(source: string, hours = 48): Promise<void>
   if (error) throw new Error(`Erro ao desativar ofertas antigas: ${error.message}`);
 }
 
+/** Só o caminho da página de origem: o endereço completo levaria junto o que a pessoa buscou. */
+function pathOf(referer: string | null): string | null {
+  try {
+    return referer ? new URL(referer).pathname.slice(0, 500) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function recordClick(offerId: string, referer: string | null): Promise<void> {
   const { error } = await getAdminClient()
     .from("clicks")
-    .insert({ offer_id: offerId, referer: referer?.slice(0, 500) ?? null });
+    .insert({ offer_id: offerId, referer: pathOf(referer) });
   if (error) console.error("Falha ao registrar clique", error.message);
 }
 
