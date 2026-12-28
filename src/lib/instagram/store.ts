@@ -22,7 +22,8 @@ export async function listPosts(fromDay: string): Promise<InstagramPost[]> {
   return (data ?? []) as InstagramPost[];
 }
 
-export type NewPost = Pick<InstagramPost, "day" | "slot" | "template" | "scheduled_at" | "headline" | "caption" | "offers">;
+export type NewPost = Pick<InstagramPost, "day" | "slot" | "template" | "scheduled_at" | "headline" | "caption" | "offers"> &
+  Partial<Pick<InstagramPost, "narration">>;
 
 /** Não sobrescreve: se a vaga do dia já tem post, fica o que estava lá. */
 export async function insertPost(post: NewPost): Promise<void> {
@@ -59,6 +60,34 @@ export async function listDue(now: Date): Promise<InstagramPost[]> {
     .limit(5);
   if (error) throw new Error(`Erro ao ler os posts do horário: ${error.message}`);
   return (data ?? []) as InstagramPost[];
+}
+
+/** Reels que ainda vão sair, do mais próximo ao mais distante. */
+export async function listUpcomingReels(): Promise<InstagramPost[]> {
+  const { data, error } = await getAdminClient()
+    .from(TABLE)
+    .select("*")
+    .eq("template", "reel")
+    .in("status", ["rascunho", "erro", "aprovado"])
+    .gt("scheduled_at", new Date().toISOString())
+    .order("scheduled_at");
+  if (error) throw new Error(`Erro ao ler os reels: ${error.message}`);
+  return (data ?? []) as InstagramPost[];
+}
+
+const BUCKET = "instagram";
+
+/** Guarda o MP4 e apaga o vídeo anterior do mesmo post. Devolve o endereço público. */
+export async function saveReelFile(post: Pick<InstagramPost, "id" | "video">, key: string, mp4: Buffer): Promise<string> {
+  const bucket = getAdminClient().storage.from(BUCKET);
+  const path = `${post.id}/${key}.mp4`;
+  const { error } = await bucket.upload(path, mp4, { contentType: "video/mp4", upsert: true });
+  if (error) throw new Error(`Erro ao guardar o vídeo: ${error.message}`);
+  if (post.video?.url && post.video.key !== key) {
+    const { error: removeError } = await bucket.remove([`${post.id}/${post.video.key}.mp4`]);
+    if (removeError) console.error("Vídeo antigo não apagado:", removeError.message);
+  }
+  return bucket.getPublicUrl(path).data.publicUrl;
 }
 
 /** Cliques que saíram da página /instagram nos últimos `days` dias, por oferta. */

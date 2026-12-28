@@ -121,12 +121,14 @@ export interface Media {
   images: string[];
   caption: string;
   story: boolean;
+  /** Reel: endereço público do MP4 e o instante usado como capa. Com ele, `images` não é usado. */
+  video?: { url: string; coverMs: number };
 }
 
 /** Falha depois do pedido de publicação: o post pode ter saído, então não se deve repetir sem olhar. */
 export class UncertainPublishError extends Error {}
 
-export async function igPublish({ images, caption, story }: Media): Promise<string> {
+export async function igPublish({ images, caption, story, video }: Media): Promise<string> {
   const token = await accessToken();
   const api = `${GRAPH}/${VERSION}`;
   const headers = { Authorization: `Bearer ${token}` };
@@ -135,19 +137,22 @@ export async function igPublish({ images, caption, story }: Media): Promise<stri
 
   const me = await call<{ user_id: string }>(`${api}/me?fields=user_id`, { headers });
 
-  /** Espera a Meta baixar e conferir a imagem. */
+  /** Espera a Meta baixar e conferir o arquivo. Vídeo demora mais, mas a rotina tem 5 minutos no total. */
   const ready = async (id: string) => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < (video ? 36 : 20); i++) {
       const { status_code } = await call<{ status_code: string }>(`${api}/${id}?fields=status_code`, { headers });
       if (status_code === "FINISHED") return id;
-      if (status_code !== "IN_PROGRESS") throw new Error(`O Instagram não aceitou a imagem (${status_code}).`);
-      await new Promise((r) => setTimeout(r, 3000));
+      if (status_code !== "IN_PROGRESS") throw new Error(`O Instagram não aceitou o arquivo (${status_code}).`);
+      await new Promise((r) => setTimeout(r, video ? 5000 : 3000));
     }
-    throw new Error("O Instagram demorou demais para preparar a imagem.");
+    throw new Error("O Instagram demorou demais para preparar o post.");
   };
 
   let container: string;
-  if (images.length > 1) {
+  if (video) {
+    const params = { media_type: "REELS", video_url: video.url, thumb_offset: String(video.coverMs), share_to_feed: "true", caption };
+    container = (await post(`${me.user_id}/media`, params)).id;
+  } else if (images.length > 1) {
     const children: string[] = [];
     for (const image_url of images) {
       children.push(await ready((await post(`${me.user_id}/media`, { image_url, is_carousel_item: "true" })).id));

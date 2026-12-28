@@ -3,8 +3,9 @@ import { SITE } from "@/lib/site";
 import { getAdminClient } from "@/lib/supabase";
 import { igPublish, igStatus, UncertainPublishError } from "./api";
 import { pageCount } from "./art";
+import { COVER_MS, currentVideo } from "./reel";
 import { listDue, updatePost } from "./store";
-import { replaceDay, replacePrice } from "./text";
+import { replaceCap, replaceDay, replacePrice, roundCap } from "./text";
 import type { InstagramPost } from "./types";
 
 /** Post aprovado que passou tanto do horário (ex.: conexão caída) volta para a pessoa em vez de sair atrasado. */
@@ -17,8 +18,11 @@ export function artPath(post: Pick<InstagramPost, "id" | "updated_at">, page = 0
   return `/api/instagram/arte/${post.id}/${page}?v=${Date.parse(post.updated_at)}`;
 }
 
-/** Confere as ofertas do post com o banco. Devolve o que mudou, ou null se está tudo igual. */
-async function priceChanges(post: InstagramPost): Promise<Partial<InstagramPost> | null> {
+/**
+ * Confere as ofertas do post com o banco. Devolve o que mudou, ou null se está tudo igual.
+ * `gone`: alguma oferta saiu do ar, e só trocando por outra o post volta a valer.
+ */
+export async function priceChanges(post: InstagramPost): Promise<{ values: Partial<InstagramPost>; gone: boolean } | null> {
   if (post.offers.length === 0) return null;
   const { data, error } = await getAdminClient()
     .from("offers")
@@ -28,11 +32,13 @@ async function priceChanges(post: InstagramPost): Promise<Partial<InstagramPost>
   const current = new Map((data ?? []).map((o) => [o.id as string, o]));
 
   const notes: string[] = [];
+  let gone = false;
   let caption = post.caption;
   const offers = post.offers.map((o) => {
     const now = current.get(o.id);
     const name = o.title.slice(0, 40);
     if (!now?.active || now.price == null) {
+      gone = true;
       notes.push(`"${name}" saiu do ar: troque a oferta.`);
       return o;
     }
@@ -48,7 +54,16 @@ async function priceChanges(post: InstagramPost): Promise<Partial<InstagramPost>
     return { ...o, price, old_price };
   });
   if (notes.length === 0) return null;
-  return { offers, caption, note: `${notes.join(" ")} Confira a arte e a legenda e aprove de novo.` };
+  // Listas prometem "até R$ X": a promessa acompanha o preço mais alto.
+  let headline = post.headline;
+  if (post.template === "lista" || post.template === "reel") {
+    const [from, to] = [post.offers, offers].map((list) => roundCap(list.map((o) => o.price)));
+    headline = replaceCap(headline, from, to);
+    caption = replaceCap(caption, from, to);
+  }
+  if (post.template === "reel" && !gone) notes.push("O vídeo será refeito com o preço novo.");
+  const note = `${notes.join(" ")} Confira a arte e a legenda e aprove de novo.`;
+  return { values: { offers, headline, caption, note }, gone };
 }
 
 /** Publica um post aprovado. Ele só sai se o preço continua o mesmo; senão, volta para aprovação. */
@@ -58,7 +73,12 @@ export async function publishPost(post: InstagramPost): Promise<Outcome> {
   try {
     const changes = await priceChanges(post);
     if (changes) {
-      await updatePost(post.id, ["publicando"], { ...changes, status: "rascunho" });
+      await updatePost(post.id, ["publicando"], { ...changes.values, status: "rascunho" });
+      return "voltou";
+    }
+    const video = post.template === "reel" ? currentVideo(post) : null;
+    if (post.template === "reel" && !video) {
+      await updatePost(post.id, ["publicando"], { status: "rascunho", note: "O vídeo ainda não está pronto para esta versão do post." });
       return "voltou";
     }
     const version = { id: post.id, updated_at: new Date().toISOString() };
@@ -66,6 +86,7 @@ export async function publishPost(post: InstagramPost): Promise<Outcome> {
       images: Array.from({ length: pageCount(post) }, (_, i) => new URL(artPath(version, i), SITE.url).href),
       caption: post.caption,
       story: post.slot !== "feed",
+      video: video ? { url: video, coverMs: COVER_MS } : undefined,
     });
     try {
       await updatePost(post.id, ["publicando"], { status: "publicado", media_id, published_at: new Date().toISOString() });

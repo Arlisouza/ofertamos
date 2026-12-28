@@ -5,6 +5,7 @@ import { igStatus } from "@/lib/instagram/api";
 import { pageCount } from "@/lib/instagram/art";
 import { dayOf } from "@/lib/instagram/dates";
 import { artPath } from "@/lib/instagram/publish";
+import { reelState } from "@/lib/instagram/reel";
 import { clicksFromInstagram, listPosts } from "@/lib/instagram/store";
 import { isDemoMode } from "@/lib/supabase";
 import { PostCard } from "./PostCard";
@@ -60,6 +61,7 @@ async function Queue({ searchParams }: { searchParams: Promise<{ conexao?: strin
       key={`${p.id}-${p.updated_at}`}
       post={p}
       images={Array.from({ length: pageCount(p) }, (_, i) => artPath(p, i))}
+      reel={p.template === "reel" ? reelState(p) : null}
       day={dayOf(p.scheduled_at)}
       time={new Date(p.scheduled_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}
       clicks={p.offers.reduce((sum, o) => sum + (clicks.get(o.id) ?? 0), 0)}

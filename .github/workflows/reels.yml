@@ -1,0 +1,75 @@
+name: Gerar reels
+
+# Grava a voz e monta o vídeo dos reels que o site pôs na fila. O vídeo pronto aparece em /admin/instagram
+# para aprovação; nada é publicado daqui.
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+  # Mudou o gerador: monta o roteiro de exemplo e anexa o vídeo à execução.
+  pull_request:
+    paths: ["reels/**", "assets/fontes/**", ".github/workflows/reels.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reels-${{ github.event_name == 'pull_request' && github.ref || 'fila' }}
+
+env:
+  # Chama o Cloud Run direto: o Firebase Hosting corta pedidos com mais de 60 s.
+  SITE_URL: https://ofertamos-75854250977.southamerica-east1.run.app
+
+jobs:
+  # Quase sempre não há nada a fazer, então olha a fila antes de instalar tudo.
+  fila:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tem: ${{ steps.fila.outputs.tem }}
+    steps:
+      - id: fila
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS --fail-with-body "$SITE_URL/api/instagram/reels" -H "Authorization: Bearer $CRON_SECRET" --max-time 180 -o reel.json || { cat reel.json; exit 1; }
+          if [ "$(cat reel.json)" = "null" ]; then echo "Nenhum reel na fila."; else echo "tem=sim" >> "$GITHUB_OUTPUT"; fi
+
+  gerar:
+    needs: fila
+    if: always() && (github.event_name == 'pull_request' || needs.fila.outputs.tem == 'sim')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: reels/requirements.txt
+      - name: Instalar o gerador
+        working-directory: reels
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox
+          pip install -q -r requirements.txt
+          npm ci --silent
+      - name: Gerar o que está na fila
+        if: github.event_name != 'pull_request'
+        working-directory: reels
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node gerar.mjs
+      - name: Gerar o exemplo
+        if: github.event_name == 'pull_request'
+        working-directory: reels
+        run: node gerar.mjs exemplo.json exemplo.mp4
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: reel-de-exemplo
+          path: reels/exemplo.mp4
+          retention-days: 7

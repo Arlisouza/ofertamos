@@ -1,0 +1,9 @@
+{
+  "name": "ofertamos-reels",
+  "private": true,
+  "type": "module",
+  "description": "Gera os reels com voz do @ofertamos",
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

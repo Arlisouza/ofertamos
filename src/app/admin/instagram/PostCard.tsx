@@ -2,14 +2,16 @@
 
 import { useRef, useState, useTransition } from "react";
 import { formatPrice } from "@/lib/format";
+import type { ReelState } from "@/lib/instagram/reel";
 import type { InstagramPost, PostStatus, Template } from "@/lib/instagram/types";
-import { publishNowAction, savePostAction, setStatusAction, swapPostAction, type ActionResult } from "./actions";
+import { asCarouselAction, publishNowAction, retakeAction, savePostAction, setStatusAction, swapPostAction, type ActionResult } from "./actions";
 
 const TEMPLATE: Record<Template, string> = {
   achado: "Achado do dia",
   queima: "Queima geral",
   brasil: "Fabricado no Brasil",
   lista: "Lista por tema",
+  reel: "Reel com voz",
   ab: "Escolha A ou B",
   dica: "Dica de compra",
   cupons: "Cupons",
@@ -30,7 +32,7 @@ const LABEL = "mb-1 block text-xs font-semibold text-zinc-600";
 const BUTTON = "rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-60";
 const PLAIN = `${BUTTON} border border-zinc-300 bg-white hover:bg-zinc-50`;
 
-export function PostCard({ post, images, day, time, clicks }: { post: InstagramPost; images: string[]; day: string; time: string; clicks: number }) {
+export function PostCard({ post, images, reel, day, time, clicks }: { post: InstagramPost; images: string[]; reel: ReelState | null; day: string; time: string; clicks: number }) {
   const form = useRef<HTMLFormElement>(null);
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -48,6 +50,7 @@ export function PostCard({ post, images, day, time, clicks }: { post: InstagramP
 
   const editing = post.status === "rascunho" || post.status === "erro";
   const story = post.slot !== "feed";
+  const video = reel && reel !== "gerando" && "url" in reel ? reel.url : null;
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-3" aria-busy={pending}>
@@ -60,16 +63,28 @@ export function PostCard({ post, images, day, time, clicks }: { post: InstagramP
 
       {post.note ? <p className="rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900">{post.note}</p> : null}
 
-      {/* eslint-disable-next-line @next/next/no-img-element -- arte gerada na hora */}
-      <img
-        src={images[page]}
-        alt={`Arte: ${post.headline.replaceAll("\n", " ")}`}
-        width={1080}
-        height={story ? 1920 : 1350}
-        loading="lazy"
-        className={`mx-auto rounded-lg border border-zinc-200 bg-zinc-100 ${story ? "w-2/3" : "w-full"}`}
-      />
-      {images.length > 1 ? (
+      {reel && !video ? (
+        <p className="rounded-lg bg-zinc-100 p-2.5 text-sm text-zinc-700">
+          {reel === "gerando"
+            ? "O vídeo está na fila e costuma chegar em algumas horas. Por enquanto, veja os produtos."
+            : `O vídeo não ficou pronto: ${"error" in reel ? reel.error : ""} Mude a fala, grave outra vez ou troque a oferta.`}
+        </p>
+      ) : null}
+
+      {video ? (
+        <video src={video} controls playsInline preload="metadata" width={1080} height={1920} className="mx-auto w-2/3 rounded-lg border border-zinc-200 bg-zinc-100" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- arte gerada na hora
+        <img
+          src={images[page]}
+          alt={`Arte: ${post.headline.replaceAll("\n", " ")}`}
+          width={1080}
+          height={story ? 1920 : 1350}
+          loading="lazy"
+          className={`mx-auto rounded-lg border border-zinc-200 bg-zinc-100 ${story ? "w-2/3" : "w-full"}`}
+        />
+      )}
+      {images.length > 1 && !video ? (
         <div className="flex justify-center gap-2">
           {images.map((src, i) => (
             <button
@@ -91,6 +106,12 @@ export function PostCard({ post, images, day, time, clicks }: { post: InstagramP
             <span className={LABEL}>Frase da arte (até 3 linhas)</span>
             <textarea name="headline" rows={post.headline.split("\n").length} defaultValue={post.headline} className={FIELD} />
           </label>
+          {reel ? (
+            <label>
+              <span className={LABEL}>Fala de abertura ({"{teto}"} vira o preço máximo)</span>
+              <textarea name="narration" rows={2} defaultValue={post.narration ?? ""} className={FIELD} />
+            </label>
+          ) : null}
           {story ? null : (
             <label>
               <span className={LABEL}>Legenda</span>
@@ -107,13 +128,19 @@ export function PostCard({ post, images, day, time, clicks }: { post: InstagramP
                       {o.title}
                     </a>
                     <p className="font-semibold">{formatPrice(o.price)}</p>
-                    {post.template === "lista" ? (
+                    {post.template === "lista" || reel ? (
                       <label className="block">
                         <span className={LABEL}>Frase desta página</span>
                         <textarea name={`offer-${i}`} rows={3} defaultValue={o.headline} className={FIELD} />
                       </label>
                     ) : null}
-                    <Slider name={`zoom-${i}`} label="Aproximar a foto" min={0.7} max={3} step={0.05} value={o.zoom} />
+                    {reel ? (
+                      <label className="block">
+                        <span className={LABEL}>Fala deste produto ({"{preço}"} vira o preço)</span>
+                        <textarea name={`say-${i}`} rows={3} defaultValue={o.say} className={FIELD} />
+                      </label>
+                    ) : null}
+                    <Slider name={`zoom-${i}`} label="Aproximar a foto" min={0.7} max={3} step={0.01} value={o.zoom} />
                     <Slider name={`x-${i}`} label="Mais para a direita" value={o.x} />
                     <Slider name={`y-${i}`} label="Mais para baixo" value={o.y} />
                   </fieldset>
@@ -138,6 +165,14 @@ export function PostCard({ post, images, day, time, clicks }: { post: InstagramP
             <button type="submit" disabled={pending} className={PLAIN}>Salvar e ver a arte</button>
             {post.offers.length > 0 ? (
               <button type="button" disabled={pending} onClick={() => run(() => swapPostAction(post.id))} className={PLAIN}>Trocar oferta</button>
+            ) : null}
+            {reel ? (
+              <>
+                {reel === "gerando" ? null : (
+                  <button type="button" disabled={pending} onClick={() => run(() => retakeAction(post.id))} className={PLAIN}>Gravar outra vez</button>
+                )}
+                <button type="button" disabled={pending} onClick={() => run(() => asCarouselAction(post.id))} className={PLAIN}>Trocar por carrossel</button>
+              </>
             ) : null}
             <button type="button" disabled={pending} onClick={() => run(() => setStatusAction(post.id, "recusado"))} className={PLAIN}>Recusar</button>
           </div>

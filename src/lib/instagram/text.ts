@@ -101,3 +101,35 @@ export function replacePrice(caption: string, from: number, to: number): string 
 export function replaceDay(caption: string, to: Date): string {
   return caption.replace(/(vistos? em )\d{2}\/\d{2}/g, `$1${formatDay(to.toISOString())}`);
 }
+
+/** Troca o "até R$ X" das listas quando o preço mais alto muda de faixa. */
+export function replaceCap(text: string, from: number, to: number): string {
+  return text.replace(new RegExp(`(até R\\$ )${from}(?![\\d,])`, "g"), `$1${to}`);
+}
+
+const UNITS = "zero um dois três quatro cinco seis sete oito nove dez onze doze treze quatorze quinze dezesseis dezessete dezoito dezenove".split(" ");
+const TENS = "vinte trinta quarenta cinquenta sessenta setenta oitenta noventa".split(" ");
+const HUNDREDS = "cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos".split(" ");
+
+/** Número por extenso, de 0 a 999.999. */
+export function inWords(n: number): string {
+  if (n < 20) return UNITS[n];
+  if (n < 100) return TENS[Math.floor(n / 10) - 2] + (n % 10 ? ` e ${UNITS[n % 10]}` : "");
+  if (n === 100) return "cem";
+  if (n < 1000) return HUNDREDS[Math.floor(n / 100) - 1] + (n % 100 ? ` e ${inWords(n % 100)}` : "");
+  const thousands = Math.floor(n / 1000);
+  const rest = n % 1000;
+  const joint = rest === 0 ? "" : rest < 100 || rest % 100 === 0 ? " e " : " ";
+  return `${thousands === 1 ? "mil" : `${inWords(thousands)} mil`}${joint}${rest ? inWords(rest) : ""}`;
+}
+
+/** Preço do jeito que se fala: "dezesseis e noventa e nove", "trinta reais". */
+export function spokenPrice(price: number): string {
+  const total = Math.round(price * 100);
+  const [reais, cents] = [Math.floor(total / 100), total % 100];
+  const money = `${inWords(reais)} ${reais === 1 ? "real" : "reais"}`;
+  if (cents === 0) return money;
+  // "Dezesseis e cinco" confundiria: com poucos centavos, fala por inteiro.
+  if (cents < 10) return `${money} e ${inWords(cents)} ${cents === 1 ? "centavo" : "centavos"}`;
+  return `${inWords(reais)} e ${inWords(cents)}`;
+}

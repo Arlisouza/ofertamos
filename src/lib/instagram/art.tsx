@@ -210,9 +210,12 @@ export function tipOf(day: string) {
   return TIPS[weekNumber(day) % TIPS.length];
 }
 
+/** O reel tem as mesmas páginas do carrossel: servem de prévia até o vídeo ficar pronto. */
+const hasPages = (template: InstagramPost["template"]) => template === "lista" || template === "reel";
+
 /** Quantas imagens o post tem: no carrossel, a capa e uma por oferta. */
 export function pageCount(post: Pick<InstagramPost, "template" | "offers">): number {
-  return post.template === "lista" ? post.offers.length + 1 : 1;
+  return hasPages(post.template) ? post.offers.length + 1 : 1;
 }
 
 async function page(post: InstagramPost, index: number): Promise<ReactNode> {
@@ -233,6 +236,7 @@ async function page(post: InstagramPost, index: number): Promise<ReactNode> {
       return deal(offers[0], headline, LOOKS.red, sold);
     case "story":
       return story(offers[0], headline, post.slot === "story-1" ? LOOKS.red : LOOKS.white, sold);
+    case "reel":
     case "lista": {
       if (index === 0) return cover(offers, headline);
       const offer = offers[index - 1];

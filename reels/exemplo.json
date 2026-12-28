@@ -1,0 +1,44 @@
+{
+  "cover": "Achados\npro carro\naté R$ 80",
+  "note": "Vendido na Shopee. Preços podem mudar.",
+  "take": 0,
+  "lines": [
+    {
+      "text": "Três achados pro seu carro, tudo até oitenta reais!",
+      "price": "oitenta reais"
+    },
+    {
+      "text": "O suporte deixa o celular firme e o mapa à vista: dezesseis e noventa e nove.",
+      "price": "dezesseis e noventa e nove"
+    },
+    {
+      "text": "Farelo no banco? Esse aspirador resolve, por vinte e nove e noventa e nove.",
+      "price": "vinte e nove e noventa e nove"
+    },
+    {
+      "text": "Seu pneu murchou? Encha sem ir ao posto, por setenta e cinco e noventa e nove.",
+      "price": "setenta e cinco e noventa e nove"
+    },
+    {
+      "text": "Tudo no ofertamos ponto com ponto br. Qual você levaria?",
+      "price": ""
+    }
+  ],
+  "products": [
+    {
+      "headline": "Mapa à vista,\nmão livre",
+      "price": 16.99,
+      "photo": "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27924%27%20height%3D%27924%27%3E%3Crect%20width%3D%27924%27%20height%3D%27924%27%20fill%3D%27%23fff%27/%3E%3Crect%20x%3D%27262%27%20y%3D%27212%27%20width%3D%27400%27%20height%3D%27500%27%20rx%3D%2760%27%20fill%3D%27%23444%27/%3E%3C/svg%3E"
+    },
+    {
+      "headline": "Farelo fora\ndo banco",
+      "price": 29.99,
+      "photo": "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27924%27%20height%3D%27924%27%3E%3Crect%20width%3D%27924%27%20height%3D%27924%27%20fill%3D%27%23fff%27/%3E%3Crect%20x%3D%27262%27%20y%3D%27212%27%20width%3D%27400%27%20height%3D%27500%27%20rx%3D%2760%27%20fill%3D%27%23888%27/%3E%3C/svg%3E"
+    },
+    {
+      "headline": "Pneu cheio\nem qualquer\nlugar",
+      "price": 75.99,
+      "photo": "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27924%27%20height%3D%27924%27%3E%3Crect%20width%3D%27924%27%20height%3D%27924%27%20fill%3D%27%23fff%27/%3E%3Crect%20x%3D%27262%27%20y%3D%27212%27%20width%3D%27400%27%20height%3D%27500%27%20rx%3D%2760%27%20fill%3D%27%23bbb%27/%3E%3C/svg%3E"
+    }
+  ]
+}
