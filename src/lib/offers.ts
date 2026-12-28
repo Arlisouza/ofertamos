@@ -74,7 +74,10 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
 
   let { data, error } = await q;
   // Com a sincronização gravando, o banco às vezes passa do tempo limite (57014). Sem repetir, a publicação do site falha.
-  if (error?.code === "57014") ({ data, error } = await q);
+  for (let wait = 1000; error?.code === "57014" && wait <= 4000; wait *= 2) {
+    await new Promise((resolve) => setTimeout(resolve, wait + Math.random() * 1000));
+    ({ data, error } = await q);
+  }
   if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
   return (data ?? []).map(normalize).map(withCheckedPrice);
 }
