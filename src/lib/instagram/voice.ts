@@ -6,13 +6,11 @@ const TOKEN = "http://metadata.google.internal/computeMetadata/v1/instance/servi
 const SPEECH = "https://texttospeech.googleapis.com/v1/text:synthesize";
 const LOCALE = "pt-BR";
 
-/** Vozes femininas "Chirp 3: HD", as mais naturais do serviço. */
-export const VOICES = ["Aoede", "Kore", "Leda", "Sulafat", "Zephyr", "Achernar", "Despina", "Vindemiatrix"] as const;
-export type Voice = (typeof VOICES)[number];
-export const VOICE: Voice = "Aoede";
+/** Feminina, da linha "Chirp 3: HD". Escolhida pelo Arli em 28/12/2026 entre quatro amostras. */
+const VOICE = "Achernar";
 
 /** Grava `text` e devolve um WAV de 24 kHz. */
-export async function speak(text: string, voice: Voice = VOICE): Promise<Buffer> {
+export async function speak(text: string): Promise<Buffer> {
   const auth = await fetch(TOKEN, { headers: { "Metadata-Flavor": "Google" }, cache: "no-store", signal: AbortSignal.timeout(5_000) });
   if (!auth.ok) throw new Error(`O Google não deu acesso à voz (${auth.status}).`);
   const { access_token } = (await auth.json()) as { access_token: string };
@@ -21,7 +19,7 @@ export async function speak(text: string, voice: Voice = VOICE): Promise<Buffer>
     headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       input: { text },
-      voice: { languageCode: LOCALE, name: `${LOCALE}-Chirp3-HD-${voice}` },
+      voice: { languageCode: LOCALE, name: `${LOCALE}-Chirp3-HD-${VOICE}` },
       audioConfig: { audioEncoding: "LINEAR16", sampleRateHertz: 24_000 },
     }),
     cache: "no-store",

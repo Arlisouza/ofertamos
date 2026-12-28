@@ -30,7 +30,7 @@ function run(command, args) {
 
 /** Devolve os tempos das falas, ou o motivo quando nenhuma gravação ficou certa. */
 async function recordVoice(job, dir) {
-  await writeFile(join(dir, "roteiro.json"), JSON.stringify({ lines: job.lines, take: job.take }));
+  await writeFile(join(dir, "roteiro.json"), JSON.stringify({ lines: job.lines, recording: job.recording }));
   const code = await run(process.env.PYTHON ?? "python3", [fileURLToPath(new URL("voz.py", import.meta.url)), join(dir, "roteiro.json"), dir]);
   if (code === 3) return { error: await readFile(join(dir, "motivo.txt"), "utf8") };
   if (code !== 0) throw new Error(`A gravação da voz falhou (código ${code}).`);
