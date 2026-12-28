@@ -41,10 +41,14 @@ function couponOf(p: AeProduct): { coupon_code: string | null; expires_at: strin
   return { coupon_code: code, expires_at: new Date(end).toISOString() };
 }
 
-/** Vídeo que o vendedor colocou no produto. Sempre em https, para tocar no site. */
+/**
+ * Vídeo que o vendedor colocou no produto. Sempre em https, para tocar no site.
+ * Só vale arquivo .mp4: em 28/12/2026 a API passou a mandar também endereços internos do AliExpress
+ * (".../internalPullVideo?..."), que nunca respondem no navegador.
+ */
 function videoOf(p: AeProduct): string | null {
   const url = p.product_video_url?.trim().replace(/^(http:)?\/\//, "https://");
-  return url?.startsWith("https://") ? url : null;
+  return url && /^https:\/\/[^?#]+\.mp4([?#]|$)/i.test(url) ? url : null;
 }
 
 export function aliexpressConfigured(): boolean {
@@ -136,6 +140,7 @@ function toOffers(json: Record<string, unknown>, key: string, minDiscount: numbe
     if (!price || !p.promotion_link) continue;
     const discount = oldPrice && oldPrice > price ? ((oldPrice - price) / oldPrice) * 100 : 0;
     if (discount < minDiscount) continue;
+    const video = videoOf(p);
     offers.push({
       source: "aliexpress",
       external_id: String(p.product_id),
@@ -143,7 +148,8 @@ function toOffers(json: Record<string, unknown>, key: string, minDiscount: numbe
       price,
       old_price: oldPrice && oldPrice > price ? oldPrice : null,
       image_url: p.product_main_image_url ?? null,
-      video_url: videoOf(p),
+      // Sem vídeo que toque, o campo fica de fora e a gravação mantém o endereço bom que já existir.
+      ...(video ? { video_url: video } : {}),
       store_name: "AliExpress",
       store_slug: "aliexpress",
       category_slug: categorize(p.product_title),
