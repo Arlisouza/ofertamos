@@ -34,7 +34,7 @@ type Theme = keyof typeof TYPES;
 const CATEGORIES_OF: Record<Theme, string[]> = {
   eletronicos: ["eletronicos"],
   casa: ["casa", "eletrodomesticos"],
-  moda: ["moda", "beleza"],
+  moda: ["moda", "acessorios", "beleza"],
 };
 
 const MATCHERS = Object.entries(TYPES).flatMap(([theme, types]) =>

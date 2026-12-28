@@ -89,6 +89,22 @@ export async function setActiveAction(id: string, active: boolean) {
   }
 }
 
+/** Preço conferido por uma pessoa na página da loja. Sem valor novo, confirma o que está no site. */
+export async function confirmPriceAction(id: string, form: FormData): Promise<void> {
+  const typed = String(form.get("price") ?? "").trim();
+  const price = parseTypedPrice(typed);
+  if (typed && !price) throw new Error("Preço inválido");
+  const values: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (price) {
+    // O preço anterior era do valor antigo: só fica se ainda fizer sentido.
+    await requireAdmin();
+    const { data } = await getAdminClient().from("offers").select("old_price").eq("id", id).maybeSingle();
+    values.price = price;
+    if (!data?.old_price || Number(data.old_price) <= price) values.old_price = null;
+  }
+  await updateOffer(id, values);
+}
+
 export async function setFeaturedAction(id: string, featured: boolean) {
   await updateOffer(id, { featured });
 }

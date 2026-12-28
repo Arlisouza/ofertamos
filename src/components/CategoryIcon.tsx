@@ -1,5 +1,8 @@
 import {
   Baby,
+  Watch,
+  PawPrint,
+  Wrench,
   Dumbbell,
   Gamepad2,
   Headphones,
@@ -24,6 +27,9 @@ const ICONS: Record<string, LucideIcon> = {
   beleza: Sparkles,
   esportes: Dumbbell,
   "bebes-brinquedos": Baby,
+  acessorios: Watch,
+  pet: PawPrint,
+  "ferramentas-auto": Wrench,
 };
 
 export function CategoryIcon({ slug, className }: { slug: string; className?: string }) {

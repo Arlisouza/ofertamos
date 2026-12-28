@@ -1,12 +1,13 @@
 name: Sincronizar ofertas
 
-# Roda de hora em hora (minuto 17, para fugir do pico do início da hora).
+# O GitHub atrasa ou pula a maior parte dos horários marcados (em dezembro de 2026 rodava umas 5 vezes por dia).
+# Por isso cada execução fica umas 5 horas sincronizando de hora em hora, e a seguinte espera na fila para continuar.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
-# Uma sincronização por vez: duas juntas dobram as chamadas às lojas, que já recusam parte delas.
+# Uma por vez: duas juntas dobram as chamadas às lojas, que já recusam parte delas. A próxima fica na fila.
 concurrency:
   group: sync
   cancel-in-progress: false
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 355
     steps:
       - name: Chamar /api/sync
         env:
@@ -25,21 +26,40 @@ jobs:
           if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
             echo "::notice::Sincronização desligada: defina os secrets SITE_URL e CRON_SECRET."; exit 0
           fi
-          # Cada chamada tem até 5 minutos no servidor, por isso o AliExpress (API lenta) vai em 3 partes.
-          # O número da execução escolhe quais páginas do catálogo ler, para ir cada vez mais fundo.
-          falhas=0
+          # A loja que falha em todas as partes entra nesta lista. Falha solta é comum e a volta seguinte cobre.
+          # Cada chamada tem até 5 minutos no servidor, por isso as lojas grandes vão em partes.
           chamar() {
-            curl -sS --fail-with-body -X POST "$SITE_URL/api/sync?$1&rodada=$GITHUB_RUN_NUMBER" \
-              -H "Authorization: Bearer $CRON_SECRET" --max-time 300 || falhas=$((falhas + 1))
-            echo
+            curl -sS --fail-with-body -X POST "$SITE_URL/api/sync?$1&rodada=$rodada" \
+              -H "Authorization: Bearer $CRON_SECRET" --max-time 300
           }
-          # A Shopee recusa parte das chamadas ("System Error") e as repetições tomam tempo, por isso 4 partes.
-          for parte in 1 2 3 4; do chamar "source=shopee&parte=$parte&partes=4"; done
-          for parte in 1 2 3; do chamar "source=aliexpress&parte=$parte&partes=3"; done
-          chamar "source=aliexpress-precos"
-          chamar "source=awin&parte=1&partes=1"
-          # Produtos da Shopee fabricados no Brasil (lista diária).
-          chamar "source=shopee-fabricados"
-          # Confere quais produtos do AliExpress já estão no Brasil (uma chamada da API por produto).
-          for parte in 1 2 3; do chamar "source=aliexpress-origem&parte=$parte&partes=3"; done
-          [ "$falhas" -eq 0 ]
+          loja() { # nome, partes
+            local ok=0 parte
+            for parte in $(seq "$2"); do
+              if chamar "source=$1&parte=$parte&partes=$2"; then ok=1; fi
+              echo
+            done
+            if [ "$ok" -eq 0 ]; then falhas="$falhas $1"; fi
+          }
+          volta() {
+            falhas=""
+            # O número da volta escolhe quais páginas do catálogo ler, para ir cada vez mais fundo.
+            rodada=$(($(date +%s) / 3600))
+            loja categorias 1 # passa ofertas antigas para a categoria certa quando as regras mudam
+            loja shopee 4 # a Shopee recusa parte das chamadas ("System Error") e as repetições tomam tempo
+            loja aliexpress 3
+            loja aliexpress-precos 1
+            loja awin 1
+            loja shopee-fabricados 1 # produtos da Shopee fabricados no Brasil (lista diária)
+            loja aliexpress-origem 3 # quais produtos do AliExpress já estão no Brasil (uma chamada da API por produto)
+          }
+          while :; do
+            comeco=$SECONDS
+            volta
+            echo "::notice::Volta das $(TZ=America/Sao_Paulo date +%H:%M) terminada em $(((SECONDS - comeco) / 60)) min.${falhas:+ Falharam:$falhas}"
+            espera=$((3600 - (SECONDS - comeco)))
+            [ "$espera" -gt 0 ] || espera=0
+            # Só começa outra volta se ela couber no limite de 6 horas do GitHub.
+            [ $((SECONDS + espera)) -lt 17000 ] || break
+            sleep "$espera"
+          done
+          [ -z "$falhas" ] || { echo "::error::Lojas que falharam na última volta:$falhas"; exit 1; }

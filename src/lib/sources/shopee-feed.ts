@@ -64,7 +64,7 @@ export function parseShopeeFeed(csv: string): FeedProduct[] {
         image_url: r.image_link,
         store_name: "Shopee",
         store_slug: "shopee",
-        category_slug: categorize(title, r.global_category1),
+        category_slug: categorize(title),
         product_url: r.product_link || null,
         commission_rate: null,
         coupon_code: null,

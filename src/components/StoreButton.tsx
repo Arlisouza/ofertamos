@@ -1,6 +1,7 @@
 "use client";
 
 import { sendGAEvent } from "@next/third-parties/google";
+import { readConsent } from "@/lib/consent";
 import { SITE } from "@/lib/site";
 import { soldAt, storeButtonLabel } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
@@ -9,7 +10,7 @@ import type { CardOffer } from "@/lib/types";
 export function countStoreClick(offer: Pick<CardOffer, "id" | "source">) {
   try {
     // O Analytics conta todas, inclusive as da busca ao vivo, que não estão no banco.
-    if (SITE.gaId) sendGAEvent("event", "clique_loja", { loja: offer.source, pagina: location.pathname });
+    if (SITE.gaId && readConsent() === "sim") sendGAEvent("event", "clique_loja", { loja: offer.source, pagina: location.pathname });
     if (offer.id) navigator.sendBeacon(`/api/clique/${offer.id}`);
   } catch {
     // contar o clique nunca pode impedir a ida à loja

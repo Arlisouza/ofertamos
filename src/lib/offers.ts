@@ -74,7 +74,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
 
   const { data, error } = await q;
   if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
-  return (data ?? []).map(normalize);
+  return (data ?? []).map(normalize).map(withCheckedPrice);
 }
 
 /**
@@ -158,7 +158,7 @@ export interface FeedFilter {
 
 const FEED_PAGE = 40;
 const CARD_COLUMNS =
-  "id, source, external_id, title, price, old_price, image_url, store_name, affiliate_url, coupon_code, expires_at";
+  "id, source, external_id, title, price, old_price, image_url, store_name, affiliate_url, coupon_code, expires_at, updated_at";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const FIRST_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -234,7 +234,7 @@ async function readFeed(
     if (filter.withCoupon) q = q.not("coupon_code", "is", null);
     const { data, error } = await q;
     if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
-    return (data ?? []).map(toCard);
+    return (data ?? []).map((r) => toCard(withCheckedPrice(r)));
   };
 
   const rows = pos.wrapped ? [] : (await read(pos.id, null, FEED_PAGE)).map((offer) => ({ offer, wrapped: false }));
@@ -248,16 +248,21 @@ async function readFeed(
 /** Próxima parte da lista misturada. Sem `cursor`, começa do início; cursor inválido devolve lista vazia. */
 export async function feedPage(filter: FeedFilter, cursor?: string): Promise<OfferPage> {
   "use cache";
-  cacheLife("hours");
   cacheTag(OFFERS_TAG);
 
   const cur = cursor ? parseCursor(cursor) : firstCursor();
-  if (!cur) return { offers: [], next: null };
+  if (!cur) {
+    cacheLife("hours");
+    return { offers: [], next: null };
+  }
 
   const lists = await Promise.all(
     Object.entries(cur.at).map(([source, pos]) => readFeed(filter, source, cur.start, pos)),
   );
   const picked = interleave(lists).slice(0, FEED_PAGE);
+  // Categoria nova começa vazia: confere de novo em um minuto, e não só daqui a uma hora.
+  if (picked.length > 0) cacheLife("hours");
+  else cacheLife("minutes");
 
   // Loja que trouxe menos que o pedido e já foi toda mostrada sai do cursor.
   const at: FeedCursor["at"] = {};
@@ -296,7 +301,7 @@ export async function storedMatches(term: string): Promise<CardOffer[]> {
       .order("id")
       .limit(SEARCH_POOL);
     if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
-    hits = (data ?? []).map(toCard);
+    hits = (data ?? []).map((r) => toCard(withCheckedPrice(r)));
   }
   return hits
     .map((o) => ({ o, score: relevance(o.title, term) }))
@@ -320,6 +325,30 @@ export async function listSimilar(offer: Pick<Offer, "id" | "title" | "category_
   const bySource = MIX_SOURCES.map((s) => same.filter((o) => o.source === s && o.id !== offer.id));
   const seen = new Set<string | undefined>([offer.id]);
   return [...balance(bySource, limit), ...category.map(toCard)].filter((o) => !seen.has(o.id) && seen.add(o.id)).slice(0, limit);
+}
+
+/** Lojas sem API para nós: o preço só muda quando alguém confere no painel. */
+export const HAND_CHECKED = ["shein", "temu", "magalu", "mercadolivre"];
+/** Depois deste prazo sem conferência, o anúncio fica no ar sem o preço, para não mostrar um valor velho. */
+export const PRICE_VALID_DAYS = 7;
+
+function withCheckedPrice<T extends { source: string; price: unknown; old_price: unknown; updated_at: string }>(o: T): T {
+  const old = Date.now() - Date.parse(o.updated_at) > PRICE_VALID_DAYS * 86_400_000;
+  return old && HAND_CHECKED.includes(o.source) ? { ...o, price: null, old_price: null } : o;
+}
+
+/** Para o painel: ofertas no ar de lojas sem API, da conferida há mais tempo para a mais recente. */
+export async function listToCheck(limit = 100): Promise<(Offer & { days: number })[]> {
+  const { data, error } = await getAdminClient()
+    .from("offers")
+    .select("*")
+    .eq("active", true)
+    .in("source", HAND_CHECKED)
+    .order("updated_at")
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  const now = Date.now();
+  return (data ?? []).map((row) => ({ ...normalize(row), days: Math.floor((now - Date.parse(row.updated_at)) / 86_400_000) }));
 }
 
 /** Só os campos do cartão: a comissão e os dados internos não vão para o navegador. */
@@ -351,42 +380,39 @@ export async function getOffer(id: string): Promise<Offer | null> {
 
   const { data, error } = await db.from("offers").select("*").eq("id", id).eq("active", true).maybeSingle();
   if (error) throw new Error(`Erro ao buscar oferta: ${error.message}`);
-  return data ? normalize(data) : null;
+  return data ? withCheckedPrice(normalize(data)) : null;
 }
 
-/** Limite de endereços por arquivo de sitemap é 50.000; a folga fica para as páginas fixas. */
-const SITEMAP_MAX_OFFERS = 49_900;
+/** O mapa do site é dividido pelo primeiro dígito do id, que é sorteado: 16 arquivos de tamanho parecido. */
+export const SITEMAP_PARTS = [..."0123456789abcdef"];
 /** O Supabase devolve no máximo 1.000 linhas por consulta. */
 const SITEMAP_PAGE = 1000;
+/** Limite de endereços por arquivo de mapa do site. */
+const SITEMAP_MAX = 50_000;
 
-export type SitemapOffer = Pick<
-  Offer,
-  "id" | "category_slug" | "campaign" | "coupon_code" | "ships_from_brazil" | "made_in_brazil" | "updated_at"
->;
-
-/** Todas as ofertas ativas, só com os campos do sitemap. Quem chama cuida do cache. */
-export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
+/** Ofertas ativas de uma parte do mapa do site. Quem chama cuida do cache. */
+export async function listOffersForSitemap(part: string): Promise<Pick<Offer, "id" | "updated_at">[]> {
   const db = getPublicClient();
-  if (!db) return SAMPLE_OFFERS;
+  if (!db) return []; // no modo demonstração as ofertas são fictícias e não devem ir para o Google
 
-  const offers: SitemapOffer[] = [];
+  const offers: Pick<Offer, "id" | "updated_at">[] = [];
+  const last = `${part}fffffff-ffff-ffff-ffff-ffffffffffff`;
   // Avança pelo id (e não por posição) para não pular linhas se a sincronização rodar no meio.
-  let lastId: string | null = null;
-  while (offers.length < SITEMAP_MAX_OFFERS) {
-    let q = db
+  let after = `${part}0000000-0000-0000-0000-000000000000`;
+  while (offers.length < SITEMAP_MAX) {
+    const { data, error } = await db
       .from("offers")
-      .select("id, category_slug, campaign, coupon_code, ships_from_brazil, made_in_brazil, updated_at")
+      .select("id, updated_at")
       .eq("active", true)
       .like("image_url", HAS_PHOTO)
+      .gt("id", after)
+      .lte("id", last)
       .order("id")
       .limit(SITEMAP_PAGE);
-    if (lastId) q = q.gt("id", lastId);
-    const { data, error } = await q;
     if (error) throw new Error(`Erro ao buscar ofertas do sitemap: ${error.message}`);
-    const rows = (data ?? []) as SitemapOffer[];
-    if (rows.length === 0) break;
-    offers.push(...rows);
-    lastId = rows[rows.length - 1].id;
+    offers.push(...(data ?? []));
+    if (!data || data.length < SITEMAP_PAGE) break;
+    after = data[data.length - 1].id;
   }
   return offers;
 }
