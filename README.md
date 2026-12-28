@@ -99,10 +99,12 @@ dia da semana (`src/lib/instagram/prepare.ts`).
 Para ligar:
 
 1. Rode `supabase/migrations/0009_instagram.sql` e `0010_reels.sql` no SQL Editor do Supabase.
-2. Crie um app em developers.facebook.com com a API do Instagram (login do Instagram), cadastre a URI
-   `https://ofertamos.com.br/admin/instagram/callback` e coloque `INSTAGRAM_APP_ID` e `INSTAGRAM_APP_SECRET` no
-   Cloud Run. O perfil precisa ser profissional.
-3. No painel, toque em "Conectar o @ofertamos". O acesso vale 60 dias e se renova sozinho enquanto houver posts.
+2. No app da Meta (developers.facebook.com), que precisa pertencer a um portfólio empresarial, abra a API do
+   Instagram, "Configuração da API com login unificado", crie uma configuração com `instagram_basic` e
+   `instagram_content_publish` e cadastre a URL `https://ofertamos.com.br/admin/instagram/callback`. Coloque
+   `INSTAGRAM_APP_ID`, `INSTAGRAM_CONFIG_ID` e `INSTAGRAM_APP_SECRET` no Cloud Run. O perfil precisa ser profissional
+   e estar no mesmo portfólio.
+3. No painel, toque em "Conectar o @ofertamos". O prazo do acesso é o escolhido na configuração; o painel avisa se vencer.
 4. No Google Cloud Scheduler, crie uma tarefa a cada 10 minutos (`*/10 * * * *`) com POST para
    `/api/instagram/rotina` no endereço `run.app` do Cloud Run, cabeçalho `Authorization: Bearer` + `CRON_SECRET` e
    prazo de 5 minutos. O agendamento do GitHub atrasa horas, por isso não serve aqui.
