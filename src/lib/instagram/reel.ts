@@ -4,15 +4,15 @@ import { inWords, roundCap, spokenPrice } from "./text";
 import type { InstagramPost } from "./types";
 
 /**
- * Reel com voz: o site escreve o roteiro e a pasta reels/ (GitHub Actions) grava a voz e monta o vídeo,
- * porque a locutora precisa de mais memória e tempo do que o site tem.
+ * Reel com voz: o site escreve o roteiro e a pasta reels/ (GitHub Actions) confere a voz e monta o vídeo,
+ * porque filmar a cena precisa de mais memória e tempo do que o site tem.
  */
 
 /** Instante da capa no perfil: a abertura já com o título inteiro. Também está em reels/cena.mjs. */
 export const COVER_MS = 1500;
 const OUTRO = "Tudo no ofertamos ponto com ponto br. Qual você levaria?";
 /** Aumente quando o visual ou a voz mudar, para refazer os vídeos ainda não publicados. */
-const VERSION = 5;
+const VERSION = 6;
 const PHOTO = 924;
 
 export interface Line {

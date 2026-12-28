@@ -1,13 +1,4 @@
-# Versão só para processador: a comum traz vários GB de bibliotecas de placa de vídeo.
---extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.16.0
-torchaudio==2.11.1
-loguru==0.8.0
 scipy==1.18.1
 soundfile==0.14.0
-misaki==0.7.4
-phonemizer-fork==3.3.2
 faster-whisper==1.2.1
-transformers==4.57.3
 num2words==0.5.14
-# O kokoro 0.7.16 é instalado à parte, sem dependências: ele pede os pacotes de inglês, que não usamos.

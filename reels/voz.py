@@ -5,35 +5,25 @@ Sai com código 3, e o motivo na saída, se nenhuma gravação disser o roteiro 
 """
 
 import difflib
+import io
 import json
 import os
 import re
 import sys
-import types
+import urllib.request
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-import torch
-import torchaudio
 from faster_whisper import WhisperModel
-from huggingface_hub import hf_hub_download
 from num2words import num2words
+from scipy.signal import resample_poly
 
-# O kokoro importa a parte de inglês do misaki, que traz pacotes pesados e não é usada aqui.
-sys.modules["misaki.en"] = types.ModuleType("misaki.en")
-sys.modules["misaki.en"].MToken = sys.modules["misaki.en"].G2P = object
-from kokoro import KModel  # noqa: E402
-from misaki.espeak import EspeakG2P  # noqa: E402
-
-# Voz sintética feminina do Kokoro. Os sons vêm do espeak em "pt-br", por isso o sotaque é sempre o do Brasil.
-# O modelo anterior imitava uma gravação e, conforme o texto, puxava para Portugal (recusado em 28/12/2026).
-VOICE_REPO = "hexgrad/Kokoro-82M"
-VOICE_REVISION = "f3ff3571791e39611d31c381e3a41a3af07b4987"
-VOICE = "pf_dora"
-# A voz é sempre igual para o mesmo texto: outra velocidade é o que dá uma gravação diferente.
-SPEEDS = (1.08, 1.04, 1.12, 1.0)
-PAUSE = 0.23
+# A voz é a brasileira do Google, gravada pelo site (src/lib/instagram/voice.ts), que tem o acesso a ela.
+# As anteriores, feitas aqui, puxavam para o português de Portugal (recusadas em 28/12/2026).
+# Cada gravação do mesmo texto sai um pouco diferente, então basta pedir de novo.
+ATTEMPTS = 4
+RATE = 24000
 LISTENER = os.environ.get("MODELO_ESCUTA", "Systran/faster-whisper-small")
 LISTENER_REVISION = "536b0662742c02347bc0e980a01041f333bce120"
 
@@ -52,8 +42,8 @@ def words(text: str) -> list[str]:
     return " ".join(same.get(w, w) for w in re.findall(r"[a-zà-ú]+", text)).split()
 
 
-def listen(model: WhisperModel, audio: np.ndarray, rate: int) -> list[tuple[str, float, float]]:
-    audio = torchaudio.functional.resample(torch.from_numpy(audio), rate, 16000).numpy()
+def listen(model: WhisperModel, audio: np.ndarray) -> list[tuple[str, float, float]]:
+    audio = resample_poly(audio, 2, 3).astype(np.float32)  # O modelo ouve em 16 kHz.
     segments, _ = model.transcribe(audio, language="pt", word_timestamps=True)
     return [(w, word.start, word.end) for s in segments for word in s.words for w in words(word.word)]
 
@@ -102,9 +92,9 @@ def align(lines: list[dict], heard: list[tuple[str, float, float]]) -> list[dict
     return times
 
 
-def trim(audio: np.ndarray, rate: int) -> np.ndarray:
+def trim(audio: np.ndarray) -> np.ndarray:
     """Tira o silêncio das pontas e recusa gravação com uma pausa longa no meio."""
-    step = rate // 50
+    step = RATE // 50
     level = np.array([np.sqrt(np.mean(audio[i : i + step] ** 2)) for i in range(0, len(audio) - step, step)])
     loud = np.flatnonzero(level > level.max() * 0.03)
     if np.diff(loud).max(initial=0) * 0.02 > MAX_SILENCE:
@@ -112,52 +102,50 @@ def trim(audio: np.ndarray, rate: int) -> np.ndarray:
     return audio[max(0, loud[0] - 3) * step : (loud[-1] + 8) * step]
 
 
-class Speaker:
-    def __init__(self) -> None:
-        get = lambda name: hf_hub_download(VOICE_REPO, name, revision=VOICE_REVISION)
-        self.phonemes = EspeakG2P(language="pt-br")
-        self.model = KModel(config=get("config.json"), model=get("kokoro-v1_0.pth")).eval()
-        self.voice = torch.load(get(f"voices/{VOICE}.pt"), weights_only=True)
-        self.rate = 24000
+def say(text: str) -> np.ndarray:
+    request = urllib.request.Request(
+        f"{os.environ['SITE_URL']}/api/instagram/voz",
+        data=json.dumps({"text": text}).encode(),
+        headers={"Authorization": f"Bearer {os.environ['CRON_SECRET']}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return read(io.BytesIO(response.read()))
 
-    def say(self, text: str, speed: float) -> np.ndarray:
-        """Uma frase por vez, com uma pausa curta entre elas."""
-        parts = []
-        for sentence in re.split(r"(?<=[.!?])\s+", text):
-            sounds = self.phonemes(sentence)
-            with torch.inference_mode():
-                parts.append(self.model(sounds, self.voice[len(sounds) - 1], speed).numpy())
-            parts.append(np.zeros(int(PAUSE * self.rate)))
-        return np.concatenate(parts).astype(np.float32)
+
+def read(file: io.BytesIO | str) -> np.ndarray:
+    audio, rate = sf.read(file, dtype="float32")
+    if rate != RATE or audio.ndim != 1:
+        raise RuntimeError(f"Esperava som mono de {RATE} Hz.")
+    return audio
 
 
 def main() -> None:
     script = json.loads(Path(sys.argv[1]).read_text())
     out = Path(sys.argv[2])
     text = " ".join(line["text"] for line in script["lines"])
-    torch.set_num_threads(os.cpu_count() or 4)
+    # O roteiro de exemplo traz a gravação pronta, para ser testado sem falar com o site.
+    recording = script.get("recording")
 
-    speaker = Speaker()
     revision = {} if Path(LISTENER).exists() else {"revision": LISTENER_REVISION}
     listener = WhisperModel(LISTENER, device="cpu", compute_type="int8", **revision)
 
     reason = ""
-    for attempt in range(len(SPEEDS)):
-        # Cada "gravar outra vez" começa por outra velocidade.
-        audio = speaker.say(text, SPEEDS[(script["take"] + attempt) % len(SPEEDS)])
+    attempts = 1 if recording else ATTEMPTS
+    for attempt in range(attempts):
+        audio = read(recording) if recording else say(text)
         try:
-            audio = trim(audio, speaker.rate)
-            sf.write(out / "voz.wav", audio, speaker.rate)
-            heard = listen(listener, audio, speaker.rate)
+            audio = trim(audio)
+            sf.write(out / "voz.wav", audio, RATE)
+            heard = listen(listener, audio)
             print("ouvido:", " ".join(w for w, *_ in heard), flush=True)
             times = align(script["lines"], heard)
         except ValueError as err:
             reason = str(err)
             print(f"tentativa {attempt + 1}: {reason}", flush=True)
             continue
-        (out / "tempos.json").write_text(json.dumps({"seconds": len(audio) / speaker.rate, "lines": times}))
+        (out / "tempos.json").write_text(json.dumps({"seconds": len(audio) / RATE, "lines": times}))
         return
-    (out / "motivo.txt").write_text(f"Em {len(SPEEDS)} gravações, {reason}.")
+    (out / "motivo.txt").write_text(f"Em {attempts} gravações, {reason}.")
     sys.exit(3)
 
 
