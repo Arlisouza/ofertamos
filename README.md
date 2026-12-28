@@ -92,7 +92,7 @@ stories (12h e 17h). O modelo do post muda conforme o dia da semana (`src/lib/in
   (pasta `reels/`) grava a locutora, confere por transcrição se os preços foram ditos certos e monta o vídeo. Ele
   aparece no painel para aprovação. A sincronização chama esse workflow a cada volta (cerca de uma hora); para
   adiantar, use "Run workflow" no GitHub. Os vídeos
-  ficam no Supabase Storage. A voz é sintética, feita com o Qwen3-TTS (licença Apache 2.0).
+  ficam no Supabase Storage. A voz é sintética, feita com o Kokoro (licença Apache 2.0).
 - **Preço:** é conferido de novo na hora de publicar. Se mudou ou a oferta saiu do ar, o post volta para aprovação.
 - **Link do perfil:** `/instagram` mostra os produtos dos posts publicados. Os cliques dali aparecem no painel.
 - **Aviso:** link de afiliado é publicidade (Conar), por isso a legenda precisa começar com "Publicidade".
