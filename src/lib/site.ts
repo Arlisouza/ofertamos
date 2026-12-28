@@ -11,4 +11,6 @@ export const SITE = {
   instagramUrl: process.env.NEXT_PUBLIC_INSTAGRAM_URL || null,
   /** ID de medição do Google Analytics (G-...). Vazio desliga a tag. */
   gaId: process.env.NEXT_PUBLIC_GA_ID || null,
+  /** ID do Pixel da Meta. Vazio desliga. */
+  metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID || null,
 };
