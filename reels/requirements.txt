@@ -2,7 +2,9 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.16.0
 torchaudio==2.11.1
-loguru==0.7.3
+loguru==0.8.0
+scipy==1.18.1
+soundfile==0.14.0
 misaki==0.7.4
 phonemizer-fork==3.3.2
 faster-whisper==1.2.1
