@@ -9,7 +9,7 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Chamar /api/sync
         env:
@@ -33,4 +33,6 @@ jobs:
           for parte in 1 2 3; do chamar "source=aliexpress&parte=$parte&partes=3"; done
           chamar "source=aliexpress-precos"
           chamar "source=awin"
+          # Confere quais produtos do AliExpress já estão no Brasil (uma chamada da API por produto).
+          for parte in 1 2 3; do chamar "source=aliexpress-origem&parte=$parte&partes=3"; done
           [ "$falhas" -eq 0 ]

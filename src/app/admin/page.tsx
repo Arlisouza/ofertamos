@@ -75,9 +75,10 @@ async function OfferTable() {
               <td className="p-2">
                 {o.active ? "Ativa" : "Pausada"}
                 {o.featured ? " · Destaque" : ""}
+                {o.ships_from_brazil ? " · Já no Brasil" : ""}
               </td>
               <td className="p-2">
-                <OfferRowActions id={o.id} active={o.active} featured={o.featured} />
+                <OfferRowActions id={o.id} active={o.active} featured={o.featured} inBrazil={Boolean(o.ships_from_brazil)} />
               </td>
             </tr>
           ))}

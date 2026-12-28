@@ -17,6 +17,8 @@ export interface OfferQuery {
   withCoupon?: boolean;
   /** Campanha sazonal, ex.: "natal". */
   campaign?: string;
+  /** Só ofertas com envio confirmado de dentro do Brasil. */
+  inBrazil?: boolean;
   limit?: number;
 }
 
@@ -38,6 +40,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
         (!query.featured || o.featured) &&
         (!query.withCoupon || Boolean(o.coupon_code)) &&
         (!query.campaign || o.campaign === query.campaign) &&
+        (!query.inBrazil || Boolean(o.ships_from_brazil)) &&
         (!search || o.title.toLowerCase().includes(search)),
     ).slice(0, limit);
   }
@@ -55,6 +58,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   if (query.featured) q = q.eq("featured", true);
   if (query.withCoupon) q = q.not("coupon_code", "is", null);
   if (query.campaign) q = q.eq("campaign", query.campaign);
+  if (query.inBrazil) q = q.eq("ships_from_brazil", true);
   if (query.search) {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
   }
@@ -105,6 +109,7 @@ export interface FeedFilter {
   category?: string;
   campaign?: string;
   withCoupon?: boolean;
+  inBrazil?: boolean;
 }
 
 const FEED_PAGE = 40;
@@ -163,6 +168,7 @@ async function readFeed(
           (!until || o.id <= until) &&
           (!filter.category || o.category_slug === filter.category) &&
           (!filter.campaign || o.campaign === filter.campaign) &&
+          (!filter.inBrazil || Boolean(o.ships_from_brazil)) &&
           (!filter.withCoupon || Boolean(o.coupon_code)),
       ).slice(0, limit);
     }
@@ -178,6 +184,7 @@ async function readFeed(
     if (until) q = q.lte("id", until);
     if (filter.category) q = q.eq("category_slug", filter.category);
     if (filter.campaign) q = q.eq("campaign", filter.campaign);
+    if (filter.inBrazil) q = q.eq("ships_from_brazil", true);
     if (filter.withCoupon) q = q.not("coupon_code", "is", null);
     const { data, error } = await q;
     if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
@@ -283,7 +290,7 @@ const SITEMAP_PAGE = 1000;
 
 export type SitemapOffer = Pick<
   Offer,
-  "id" | "category_slug" | "campaign" | "coupon_code" | "updated_at"
+  "id" | "category_slug" | "campaign" | "coupon_code" | "ships_from_brazil" | "updated_at"
 >;
 
 /** Todas as ofertas ativas, só com os campos do sitemap. Quem chama cuida do cache. */
@@ -297,7 +304,7 @@ export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
   while (offers.length < SITEMAP_MAX_OFFERS) {
     let q = db
       .from("offers")
-      .select("id, category_slug, campaign, coupon_code, updated_at")
+      .select("id, category_slug, campaign, coupon_code, ships_from_brazil, updated_at")
       .eq("active", true)
       .like("image_url", HAS_PHOTO)
       .order("id")

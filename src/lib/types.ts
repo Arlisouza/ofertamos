@@ -27,6 +27,8 @@ export interface Offer {
   expires_at?: string | null;
   /** Campanha sazonal (ex.: "natal"), opcional. */
   campaign?: string | null;
+  /** true = sai do Brasil; false = vem de fora; null = a loja não informa ou ainda não foi conferida. */
+  ships_from_brazil?: boolean | null;
   featured: boolean;
   active: boolean;
   manual: boolean;
@@ -57,5 +59,5 @@ export interface Collected {
 /** Oferta como vem de um coletor, antes de ir para o banco. */
 export type OfferInput = Omit<
   Offer,
-  "id" | "featured" | "active" | "manual" | "updated_at"
+  "id" | "featured" | "active" | "manual" | "updated_at" | "ships_from_brazil"
 > & { featured?: boolean; manual?: boolean };

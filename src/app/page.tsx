@@ -10,7 +10,7 @@ import { CATEGORIES } from "@/lib/catalog";
 import { feedPage, listBalanced, listTopDiscounts, toCard } from "@/lib/offers";
 import { SITE } from "@/lib/site";
 import type { Offer } from "@/lib/types";
-import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Wallet } from "lucide-react";
+import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Truck, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -183,6 +183,17 @@ async function Coupons() {
   );
 }
 
+/** Só produtos com envio do Brasil confirmado pela loja (Arli, 27/12/2026). */
+async function InBrazil() {
+  const offers = await listBalanced({ inBrazil: true, limit: 12 });
+  if (oneStore(offers)) return null;
+  return (
+    <Section title="Já no Brasil, pronto para entrega" icon={<Truck className="h-5 w-5 text-marca" />} href="/ja-no-brasil">
+      <OfferRow label="Já no Brasil" offers={offers.map(toCard)} />
+    </Section>
+  );
+}
+
 async function CategorySection({ slug }: { slug: string }) {
   const offers = await listBalanced({ category: slug, limit: 10 });
   if (offers.length < MIN_ROW || oneStore(offers)) return null;
@@ -227,6 +238,9 @@ export default function Home() {
           </Suspense>
         </Section>
       </div>
+      <Suspense>
+        <InBrazil />
+      </Suspense>
       <Suspense>
         <Coupons />
       </Suspense>

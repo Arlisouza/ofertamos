@@ -58,6 +58,17 @@ export const SYNC_CONFIG = {
     rounds: 5,
     minDiscount: 0,
   },
+  /** Conferência do país de envio (seção "Já no Brasil"). */
+  origin: {
+    /** Tempo de cada chamada; o servidor corta em 5 minutos. */
+    budgetMs: 240_000,
+    /** Procura primeiro entre produtos com entrega rápida, que têm mais chance de estar no Brasil. */
+    deliveryDays: 7,
+    /** Produto confirmado no Brasil é conferido de novo depois destes dias, porque o estoque muda. */
+    recheckBrazilDays: 3,
+    /** E os demais, depois destes. */
+    recheckOthersDays: 14,
+  },
   awin: {
     /** Máximo de produtos lidos por feed (feeds podem ter centenas de milhares). */
     maxPerFeed: 20_000,

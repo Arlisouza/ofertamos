@@ -3,7 +3,7 @@ import { feedPage } from "@/lib/offers";
 
 /**
  * Próxima parte das listas sem fim (usada por InfiniteOffers).
- * Busca: ?q=fone&cursor=2. Listas: ?categoria=casa&cursor=... (ou campanha=natal, cupom=1, ou nada).
+ * Busca: ?q=fone&cursor=2. Listas: ?categoria=casa&cursor=... (ou campanha=natal, cupom=1, brasil=1, ou nada).
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
         category: params.get("categoria") ?? undefined,
         campaign: params.get("campanha") ?? undefined,
         withCoupon: params.has("cupom") || undefined,
+        inBrazil: params.has("brasil") || undefined,
       },
       cursor || undefined,
     ),

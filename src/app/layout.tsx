@@ -6,6 +6,7 @@ import { Analytics } from "@/components/Analytics";
 import { NavList, VerticalNav } from "@/components/VerticalNav";
 import { Suspense } from "react";
 import { CATEGORIES } from "@/lib/catalog";
+import { listOffers } from "@/lib/offers";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import "./globals.css";
@@ -32,13 +33,17 @@ export const metadata: Metadata = {
 
 const navCategories = CATEGORIES.filter((c) => c.slug !== "outros");
 
-const verticals = [
+const allVerticals = [
   { href: "/", label: "Ofertas do dia", icon: "flame" as const },
   { href: "/cupons", label: "Cupons", icon: "ticket" as const },
+  { href: "/ja-no-brasil", label: "Já no Brasil", icon: "truck" as const },
   ...navCategories.map((c) => ({ href: `/categoria/${c.slug}`, label: c.name, slug: c.slug })),
 ];
 
-function Header() {
+async function Header() {
+  // O atalho só aparece quando há oferta com envio do Brasil confirmado.
+  const inBrazil = await listOffers({ inBrazil: true, limit: 1 }).catch(() => []);
+  const verticals = allVerticals.filter((v) => v.href !== "/ja-no-brasil" || inBrazil.length > 0);
   return (
     <header>
       <div className="border-b border-zinc-200 bg-white">
