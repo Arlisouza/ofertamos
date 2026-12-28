@@ -1,3 +1,4 @@
+import { ChangeCookies } from "@/components/Analytics";
 import { Prose } from "@/components/Prose";
 import { SITE } from "@/lib/site";
 
@@ -7,8 +8,8 @@ export default function PrivacyPage() {
   return (
     <Prose title="Política de privacidade">
       <p>
-        O Ofertamos não pede cadastro, nome, e-mail ou CPF. O site usa cookies do Google Analytics para medir as
-        visitas, como explicado abaixo.
+        O Ofertamos não pede cadastro, nome, e-mail ou CPF. O site só usa cookies para medir as visitas, com
+        o Google Analytics, e só depois que você aceita.
       </p>
       <p>
         Quando você clica em uma oferta, registramos no nosso banco qual oferta foi clicada, a página do site em que
@@ -20,9 +21,9 @@ export default function PrivacyPage() {
         produtos. As fotos e os vídeos vêm direto dos servidores das lojas, que recebem o IP do seu aparelho.
       </p>
       <p>
-        Usamos o Google Analytics para medir as visitas ao site: páginas vistas, buscas feitas, tipo
+        Se você aceitar, usamos o Google Analytics para medir as visitas ao site: páginas vistas, buscas feitas, tipo
         de aparelho, cidade aproximada e cliques. Para isso, o Google usa cookies e recebe esses
-        dados. Você pode bloquear os cookies no navegador ou instalar o{" "}
+        dados. Se recusar, nada disso é carregado e o site funciona igual. Você também pode instalar o{" "}
         <a href="https://tools.google.com/dlpage/gaoptout?hl=pt-BR" className="text-marca-escuro">
           complemento de desativação do Google Analytics
         </a>
@@ -31,6 +32,9 @@ export default function PrivacyPage() {
           como o Google usa os dados
         </a>
         .
+      </p>
+      <p>
+        <ChangeCookies />
       </p>
       <p>
         Ao chegar na loja, ela pode usar cookies próprios para identificar que a visita veio do

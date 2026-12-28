@@ -15,6 +15,13 @@ body {
   }
 }
 
+/* O aviso de cookies fica acima da barra de compra e não cobre o fim da página. */
+@media (max-width: 767px) {
+  body:has([data-barra-compra]) [data-aviso-cookies] {
+    bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Cores da marca Ofertamos (do logotipo) */
 @theme {
   --color-marca: #e61d24;

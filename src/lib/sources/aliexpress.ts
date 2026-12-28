@@ -146,7 +146,7 @@ function toOffers(json: Record<string, unknown>, key: string, minDiscount: numbe
       video_url: videoOf(p),
       store_name: "AliExpress",
       store_slug: "aliexpress",
-      category_slug: categorize(p.product_title, p.first_level_category_name),
+      category_slug: categorize(p.product_title),
       affiliate_url: p.promotion_link,
       product_url: p.product_detail_url ?? null,
       commission_rate: parsePrice(p.commission_rate),

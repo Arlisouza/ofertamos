@@ -181,7 +181,9 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
           {offer.old_price && discount ? (
             <div className={`text-xs ${look.old}`}><span className="sr-only">De </span><s>{formatPrice(offer.old_price)}</s></div>
           ) : null}
-          {noPrice || offer.price == null ? null : (
+          {noPrice || offer.price == null ? (
+            <div className={`text-sm font-semibold ${look.price}`}>Veja o preço na loja</div>
+          ) : (
             <div className={`text-lg font-bold ${look.price}`}><span className="sr-only">Por </span>{formatPrice(offer.price)}</div>
           )}
           {offer.coupon_code && couponValid ? (

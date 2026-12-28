@@ -1,3 +1,4 @@
+import { categorize } from "./catalog";
 import { clearExpiredCoupons, deactivateStale, upsertOffers } from "./offers";
 import { getAdminClient } from "./supabase";
 import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressOrigin, fetchAliExpressPrices } from "./sources/aliexpress";
@@ -230,6 +231,44 @@ export async function syncShopeeMadeInBrazil(): Promise<SyncResult> {
   return { source: "shopee-fabricados", status: "ok", checked: products.length, saved, warning: notes.join(" ") || undefined };
 }
 
+/**
+ * Passa as ofertas antigas para a categoria certa quando as palavras de src/lib/catalog.ts mudam. Sem mudança, só lê.
+ * Oferta cadastrada no painel fica onde a pessoa pôs.
+ */
+export async function recategorize(): Promise<SyncResult> {
+  const db = getAdminClient();
+  const moves = new Map<string, string[]>();
+  let checked = 0;
+  for (let after = "00000000-0000-0000-0000-000000000000"; ; ) {
+    const { data, error } = await db
+      .from("offers")
+      .select("id, title, category_slug")
+      .eq("active", true)
+      .eq("manual", false)
+      .gt("id", after)
+      .order("id")
+      .limit(1000);
+    if (error) throw new Error(`Erro ao ler ofertas: ${error.message}`);
+    for (const o of data ?? []) {
+      const slug = categorize(o.title);
+      if (slug !== o.category_slug) moves.set(slug, [...(moves.get(slug) ?? []), o.id]);
+    }
+    checked += data?.length ?? 0;
+    if (!data || data.length < 1000) break;
+    after = data[data.length - 1].id;
+  }
+  let saved = 0;
+  for (const [category_slug, ids] of moves) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const { error } = await db.from("offers").update({ category_slug }).in("id", chunk);
+      if (error) throw new Error(`Erro ao mudar categorias: ${error.message}`);
+      saved += chunk.length;
+    }
+  }
+  return { source: "categorias", status: "ok", checked, saved };
+}
+
 /** Busca ofertas em todas as lojas com API configurada. Uma loja com erro não trava as outras. */
 export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResult[]> {
   const results: SyncResult[] = [];
@@ -262,7 +301,7 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       results.push({ source: "aliexpress-precos", status: "error", error: (err as Error).message });
     }
   }
-  // As duas abaixo são demoradas, então só rodam quando pedidas pelo nome.
+  // As três abaixo são demoradas, então só rodam quando pedidas pelo nome.
   if (only === "shopee-fabricados") {
     if (shopeeConfigured() && shopeeFeedConfigured()) {
       try {
@@ -272,6 +311,13 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       }
     } else {
       results.push({ source: "shopee-fabricados", status: "skipped" });
+    }
+  }
+  if (only === "categorias") {
+    try {
+      results.push(await recategorize());
+    } catch (err) {
+      results.push({ source: "categorias", status: "error", error: (err as Error).message });
     }
   }
   if (only === "aliexpress-origem" && aliexpressConfigured()) {

@@ -9,6 +9,7 @@ import { getOffer, listSimilar, toCard } from "@/lib/offers";
 import { breadcrumbData, productData } from "@/lib/structured-data";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import { CouponBox, HighlightTag } from "@/components/HighlightTag";
+import { ShareButton } from "@/components/ShareButton";
 import { StoreButton } from "@/components/StoreButton";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -64,11 +65,16 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
       />
       <OfferImage offer={offer} original priority className="mx-auto aspect-square w-full max-w-64 rounded-lg md:max-w-none" />
       <div className="flex flex-col gap-3">
-        {category ? (
-          <Link href={`/categoria/${category.slug}`} className="w-fit text-sm text-zinc-500 hover:underline">
-            {category.name}
-          </Link>
-        ) : null}
+        <div className="flex items-center justify-between gap-3">
+          {category ? (
+            <Link href={`/categoria/${category.slug}`} className="w-fit py-2 text-sm text-zinc-600 hover:underline">
+              {category.name}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <ShareButton title={offer.title} path={`/oferta/${offer.id}`} />
+        </div>
         <HighlightTag offer={toCard(offer)} />
         <h1 className="text-xl font-bold leading-snug md:text-2xl">{offer.title}</h1>
         {offer.old_price && discount ? (

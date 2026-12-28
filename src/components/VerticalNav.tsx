@@ -25,7 +25,7 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
     if (row && current) row.scrollLeft = current.offsetLeft - row.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
   }, [path]);
   return (
-    <nav ref={nav} aria-label="Seções do site" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden">
+    <nav ref={nav} aria-label="Seções do site" className="-mx-4 flex gap-1 xl:gap-0 overflow-x-auto px-4 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden">
       {items.map((it) => {
         const active = it.href === "/" ? path === "/" : path.startsWith(it.href);
         // Verde e amarelo para dar destaque (Arli, 27/12/2026).
@@ -36,7 +36,7 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
             key={it.href}
             href={it.href}
             aria-current={active ? "page" : undefined}
-            className="group flex w-20 shrink-0 xl:w-19 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white"
+            className="group flex w-20 shrink-0 xl:w-18 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white"
           >
             <span
               className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
@@ -49,7 +49,7 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
             >
               {Icon ? <Icon className="h-5 w-5" aria-hidden /> : <CategoryIcon slug={it.slug ?? ""} className="h-5 w-5" />}
             </span>
-            <span className={`leading-tight ${brazil ? "font-bold text-yellow-300" : active ? "font-bold text-white" : ""}`}>{it.label}</span>
+            <span className={`leading-tight ${brazil ? "font-bold text-yellow-300" : active ? "font-bold text-white" : ""}`}>{it.label.replace("Eletrodomésticos", "Eletro\u00ADdomésticos")}</span>
           </Link>
         );
       })}

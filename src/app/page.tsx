@@ -151,16 +151,16 @@ function Benefits() {
 /** Hífen opcional: na coluna estreita do celular o nome quebra em "Eletro-domésticos". */
 const breakable = (name: string) => name.replace("Eletrodomésticos", "Eletro\u00ADdomésticos");
 
-/** Todas as categorias à vista em duas linhas no celular e uma no computador, sem rolar (Arli, 27/12/2026). */
+/** Todas as categorias à vista em poucas linhas no celular e uma no computador, sem rolar (Arli, 27/12/2026). */
 function Categories() {
   return (
     <Section title="Explore por categoria">
-      <div className="grid grid-cols-5 gap-x-1 gap-y-3 lg:grid-cols-10">
+      <div className="flex flex-wrap justify-center gap-y-3">
         {CATEGORIES.filter((c) => c.slug !== "outros").map((c) => (
           <Link
             key={c.slug}
             href={`/categoria/${c.slug}`}
-            className="group flex min-w-0 flex-col items-center gap-1 text-center text-[10px] font-medium leading-tight hover:text-marca min-[360px]:text-[11px] min-[360px]:leading-tight sm:text-sm sm:leading-tight"
+            className="group flex w-1/5 min-w-0 flex-col items-center gap-1 px-0.5 text-center lg:w-[calc(100%/13)] text-[10px] font-medium leading-tight hover:text-marca min-[360px]:text-[11px] min-[360px]:leading-tight sm:text-sm sm:leading-tight lg:text-xs"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-destaque/20 text-marca transition group-hover:bg-marca group-hover:text-white sm:h-12 sm:w-12">
               <CategoryIcon slug={c.slug} className="h-5 w-5 sm:h-6 sm:w-6" />

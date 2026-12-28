@@ -54,7 +54,7 @@ export function parseAwinCsv(csv: string, maxRows: number, minDiscount: number):
       image_url: r.merchant_image_url || r.aw_image_url || null,
       store_name: merchant,
       store_slug: slugify(merchant),
-      category_slug: categorize(title, r.merchant_category ?? r.category_name),
+      category_slug: categorize(title),
       affiliate_url: link,
       product_url: null,
       commission_rate: null,

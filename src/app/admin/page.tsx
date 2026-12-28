@@ -5,6 +5,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { OfferForm } from "./OfferForm";
+import { PriceCheck } from "./PriceCheck";
 import { OfferRowActions } from "./OfferRowActions";
 import { mlConnectionStatus } from "@/lib/sources/mercadolivre";
 
@@ -105,6 +106,9 @@ export default function AdminPage() {
             Posts do Instagram →
           </Link>
         </div>
+        <Suspense>
+          <PriceCheck />
+        </Suspense>
         <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-zinc-100" />}>
           <OfferTable />
         </Suspense>
