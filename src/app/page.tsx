@@ -12,9 +12,8 @@ import { CATEGORIES } from "@/lib/catalog";
 import { feedPage, listBalanced, listStories, listTopDiscounts, toCard } from "@/lib/offers";
 import { SITE } from "@/lib/site";
 import { siteData } from "@/lib/structured-data";
-import { GUIDES } from "@/lib/guides";
 import type { Offer } from "@/lib/types";
-import { BadgeCheck, BookOpen, Flame, Percent, ShoppingBag, Ticket, Truck, Wallet } from "lucide-react";
+import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Truck, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -168,22 +167,6 @@ function Categories() {
   );
 }
 
-function Guides() {
-  return (
-    <Section title="Guias para comprar melhor" icon={<BookOpen className="h-5 w-5 text-marca" />} href="/guias" linkLabel="Ver guias">
-      <ul className="grid gap-3 sm:grid-cols-3">
-        {GUIDES.slice(0, 3).map((g) => (
-          <li key={g.slug}>
-            <Link href={`/guias/${g.slug}`} className="block h-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm font-semibold shadow-sm hover:border-marca">
-              {g.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
 /** Menos que isso, a linha de stories fica vazia demais e não aparece. */
 const MIN_STORIES = 4;
 
@@ -278,7 +261,6 @@ export default function Home() {
         <Coupons />
       </Suspense>
       <Categories />
-      <Guides />
       {HAS_COMMUNITY ? (
         <div id="comunidade" className="scroll-mt-4">
           <CommunityCta />

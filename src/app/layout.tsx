@@ -39,6 +39,8 @@ const allVerticals = [
   { href: "/ja-no-brasil", label: "Já no Brasil", icon: "truck" as const },
   { href: "/fabricado-no-brasil", label: "Fabricado no Brasil", icon: "factory" as const },
   ...navCategories.map((c) => ({ href: `/categoria/${c.slug}`, label: c.name, slug: c.slug })),
+  // Guias só no menu, por último: o Arli não quer guias no meio das ofertas (27/12/2026).
+  { href: "/guias", label: "Guias", icon: "book" as const },
 ];
 
 async function Header() {
