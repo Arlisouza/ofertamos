@@ -93,7 +93,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
  * Fontes que podem ter ofertas. As listas buscam em cada uma e intercalam o resultado, para que
  * uma loja com muito mais produtos (ou sincronizada por último) não esconda as outras.
  */
-export const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
+export const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon", "tiktok"];
 
 /**
  * Ofertas para as vitrines da página inicial, com as lojas intercaladas e equilibradas.
@@ -340,9 +340,11 @@ export async function listSimilar(offer: Pick<Offer, "id" | "title" | "category_
 }
 
 /** Lojas sem API para nós: o preço só muda quando alguém confere no painel. */
-export const HAND_CHECKED = ["shein", "temu", "magalu", "mercadolivre"];
+export const HAND_CHECKED = ["shein", "temu", "magalu", "mercadolivre", "tiktok"];
 /** Depois deste prazo sem conferência, o anúncio fica no ar sem o preço, para não mostrar um valor velho. */
 export const PRICE_VALID_DAYS = 7;
+/** O link de afiliado do TikTok Shop vale até 100 dias. O painel avisa antes, para dar tempo de trocar. */
+export const TIKTOK_LINK_WARN_DAYS = 90;
 
 function withCheckedPrice<T extends { source: string; price: unknown; old_price: unknown; updated_at: string }>(o: T): T {
   const old = Date.now() - Date.parse(o.updated_at) > PRICE_VALID_DAYS * 86_400_000;
@@ -350,7 +352,7 @@ function withCheckedPrice<T extends { source: string; price: unknown; old_price:
 }
 
 /** Para o painel: ofertas no ar de lojas sem API, da conferida há mais tempo para a mais recente. */
-export async function listToCheck(limit = 100): Promise<(Offer & { days: number })[]> {
+export async function listToCheck(limit = 100): Promise<(Offer & { days: number; oldLink: boolean })[]> {
   const { data, error } = await getAdminClient()
     .from("offers")
     .select("*")
@@ -360,7 +362,12 @@ export async function listToCheck(limit = 100): Promise<(Offer & { days: number 
     .limit(limit);
   if (error) throw new Error(error.message);
   const now = Date.now();
-  return (data ?? []).map((row) => ({ ...normalize(row), days: Math.floor((now - Date.parse(row.updated_at)) / 86_400_000) }));
+  const daysSince = (date: string) => Math.floor((now - Date.parse(date)) / 86_400_000);
+  return (data ?? []).map((row) => ({
+    ...normalize(row),
+    days: daysSince(row.updated_at),
+    oldLink: row.source === "tiktok" && daysSince(row.created_at) >= TIKTOK_LINK_WARN_DAYS,
+  }));
 }
 
 /** Só os campos do cartão: a comissão e os dados internos não vão para o navegador. */
