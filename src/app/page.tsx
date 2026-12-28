@@ -114,30 +114,32 @@ async function Banners() {
 }
 
 const BENEFITS = [
-  { icon: BadgeCheck, title: "Várias lojas juntas", text: "Veja tudo e escolha sem abrir vários sites." },
-  { icon: Wallet, title: "Mesmo preço da loja", text: "Você compra direto na loja, sem pagar nada a mais." },
-  { icon: Ticket, title: "Cupons verificados", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
-  { icon: Flame, title: "Os mais vendidos", text: "Seleção dos produtos em alta.", href: "#ofertas-do-dia" },
+  { icon: BadgeCheck, title: "Várias lojas juntas", short: "Várias lojas", text: "Veja tudo e escolha sem abrir vários sites." },
+  { icon: Wallet, title: "Mesmo preço da loja", short: "Mesmo preço da loja", text: "Você compra direto na loja, sem pagar nada a mais." },
+  { icon: Ticket, title: "Cupons verificados", short: "Cupons verificados", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
+  { icon: Flame, title: "Os mais vendidos", short: "Mais vendidos", text: "Seleção dos produtos em alta.", href: "#ofertas-do-dia" },
 ];
 
+/** No celular, uma faixa só, baixa, para as ofertas aparecerem antes (Arli, 27/12/2026). No computador, quatro cartões. */
 function Benefits() {
   return (
-    <div className="relative z-10 mb-8 mt-3 grid grid-cols-2 gap-2 sm:gap-3 md:-mt-10 md:mb-10 md:grid-cols-4 md:px-6">
-      {BENEFITS.map(({ icon: Icon, title, text, href }) => {
+    <div className="relative z-10 mb-5 mt-3 grid grid-cols-4 rounded-2xl border border-zinc-200 bg-white py-2 shadow-sm md:-mt-10 md:mb-10 md:gap-3 md:border-0 md:bg-transparent md:px-6 md:py-0 md:shadow-none">
+      {BENEFITS.map(({ icon: Icon, title, short, text, href }) => {
         const body = (
           <>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destaque/25 text-marca sm:h-11 sm:w-11">
-              <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
+            <span className="flex shrink-0 items-center justify-center text-marca md:h-11 md:w-11 md:rounded-xl md:bg-destaque/25">
+              <Icon className="h-5 w-5 md:h-6 md:w-6" aria-hidden />
             </span>
             <span>
-              <span className="block text-sm font-bold leading-tight text-zinc-900 sm:text-base">{title}</span>
-              <span className="mt-0.5 hidden text-sm text-zinc-600 sm:block">{text}</span>
+              <span className="block text-[11px] font-semibold leading-tight text-zinc-800 md:hidden">{short}</span>
+              <span className="hidden font-bold leading-tight text-zinc-900 md:block">{title}</span>
+              <span className="mt-0.5 hidden text-sm text-zinc-600 md:block">{text}</span>
             </span>
           </>
         );
-        const cls = "flex items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-3 shadow-md sm:items-start sm:gap-3 sm:p-4";
+        const cls = "flex flex-col items-center gap-1 px-1 text-center md:flex-row md:items-start md:gap-3 md:rounded-2xl md:border md:border-zinc-200 md:bg-white md:p-4 md:text-left md:shadow-md";
         return href ? (
-          <Link key={title} href={href} className={`${cls} hover:border-marca`}>{body}</Link>
+          <Link key={title} href={href} className={`${cls} md:hover:border-marca`}>{body}</Link>
         ) : (
           <div key={title} className={cls}>{body}</div>
         );
