@@ -18,6 +18,8 @@ export interface OfferQuery {
   withVideo?: boolean;
   /** Campanha sazonal, ex.: "natal". */
   campaign?: string;
+  /** Só ofertas com envio confirmado de dentro do Brasil. */
+  inBrazil?: boolean;
   limit?: number;
 }
 
@@ -40,6 +42,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
         (!query.withCoupon || Boolean(o.coupon_code)) &&
         (!query.withVideo || Boolean(o.video_url)) &&
         (!query.campaign || o.campaign === query.campaign) &&
+        (!query.inBrazil || Boolean(o.ships_from_brazil)) &&
         (!search || o.title.toLowerCase().includes(search)),
     ).slice(0, limit);
   }
@@ -58,6 +61,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   if (query.withCoupon) q = q.not("coupon_code", "is", null);
   if (query.withVideo) q = q.not("video_url", "is", null);
   if (query.campaign) q = q.eq("campaign", query.campaign);
+  if (query.inBrazil) q = q.eq("ships_from_brazil", true);
   if (query.search) {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
   }
@@ -71,7 +75,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
  * Fontes que podem ter ofertas. As listas buscam em cada uma e intercalam o resultado, para que
  * uma loja com muito mais produtos (ou sincronizada por último) não esconda as outras.
  */
-const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
+export const MIX_SOURCES = ["shopee", "aliexpress", "shein", "temu", "awin", "mercadolivre", "magalu", "amazon"];
 
 /**
  * Ofertas para as vitrines da página inicial, com as lojas intercaladas e equilibradas.
@@ -125,6 +129,7 @@ export interface FeedFilter {
   category?: string;
   campaign?: string;
   withCoupon?: boolean;
+  inBrazil?: boolean;
 }
 
 const FEED_PAGE = 40;
@@ -183,6 +188,7 @@ async function readFeed(
           (!until || o.id <= until) &&
           (!filter.category || o.category_slug === filter.category) &&
           (!filter.campaign || o.campaign === filter.campaign) &&
+          (!filter.inBrazil || Boolean(o.ships_from_brazil)) &&
           (!filter.withCoupon || Boolean(o.coupon_code)),
       ).slice(0, limit);
     }
@@ -198,6 +204,7 @@ async function readFeed(
     if (until) q = q.lte("id", until);
     if (filter.category) q = q.eq("category_slug", filter.category);
     if (filter.campaign) q = q.eq("campaign", filter.campaign);
+    if (filter.inBrazil) q = q.eq("ships_from_brazil", true);
     if (filter.withCoupon) q = q.not("coupon_code", "is", null);
     const { data, error } = await q;
     if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
@@ -303,7 +310,7 @@ const SITEMAP_PAGE = 1000;
 
 export type SitemapOffer = Pick<
   Offer,
-  "id" | "category_slug" | "campaign" | "coupon_code" | "updated_at"
+  "id" | "category_slug" | "campaign" | "coupon_code" | "ships_from_brazil" | "updated_at"
 >;
 
 /** Todas as ofertas ativas, só com os campos do sitemap. Quem chama cuida do cache. */
@@ -317,7 +324,7 @@ export async function listOffersForSitemap(): Promise<SitemapOffer[]> {
   while (offers.length < SITEMAP_MAX_OFFERS) {
     let q = db
       .from("offers")
-      .select("id, category_slug, campaign, coupon_code, updated_at")
+      .select("id, category_slug, campaign, coupon_code, ships_from_brazil, updated_at")
       .eq("active", true)
       .like("image_url", HAS_PHOTO)
       .order("id")

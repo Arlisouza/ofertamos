@@ -69,6 +69,14 @@ automaticamente, porque os programas de afiliados proíbem raspagem.
 Todo anúncio precisa ter foto: sem ela a oferta não aparece no site. Como a Amazon só permite foto pela
 Creators API, ofertas da Amazon ficam de fora até essa API ser liberada.
 
+## Banners e destaques
+
+Os banners da página inicial escolhem sozinhos as melhores ofertas do banco, com as lojas intercaladas
+(`src/lib/banners.ts`). Oferta marcada como destaque no painel tem preferência.
+
+O cartão muda de cor (`src/lib/highlight.ts`): **preto com foguinho** para 70% de desconto ou mais e
+economia de pelo menos R$ 30; **roxo** quando o cupom do produto vence em até 5 dias.
+
 ## O que buscar em cada loja
 
 Edite `src/lib/sources/config.ts`: palavras-chave, quantas páginas do catálogo ler e desconto mínimo.

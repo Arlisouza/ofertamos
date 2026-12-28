@@ -6,6 +6,7 @@ import { discountPercent, formatDay, formatPrice } from "@/lib/format";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
 import { Carousel } from "./Carousel";
+import { HighlightTag, useHighlight } from "./HighlightTag";
 import { StoreButton } from "./StoreButton";
 
 export function OfferImage({
@@ -45,12 +46,44 @@ export function OfferImage({
   );
 }
 
+/** Cores do cartão: branco, preto na queima geral e roxo quando o prazo está acabando. */
+const LOOKS = {
+  normal: {
+    card: "border-zinc-200 bg-white",
+    title: "text-zinc-900",
+    titleHover: "group-hover:text-marca-escuro",
+    old: "text-zinc-400",
+    price: "text-zinc-900",
+    coupon: "text-emerald-700",
+    store: "text-zinc-500",
+  },
+  queima: {
+    card: "border-zinc-800 bg-zinc-950",
+    title: "text-white",
+    titleHover: "group-hover:text-destaque",
+    old: "text-zinc-400",
+    price: "text-destaque",
+    coupon: "text-emerald-300",
+    store: "text-zinc-400",
+  },
+  prazo: {
+    card: "border-purple-900 bg-purple-800",
+    title: "text-white",
+    titleHover: "group-hover:text-destaque",
+    old: "text-purple-200",
+    price: "text-white",
+    coupon: "text-white",
+    store: "text-purple-200",
+  },
+};
+
 /**
  * Cartão de oferta. Produto da busca ao vivo não tem página própria: só o botão leva à loja.
  * Todo anúncio precisa ter foto (Arli, 27/12/2026): se ela não abre, o cartão some.
  */
 export function OfferCard({ offer }: { offer: CardOffer }) {
   const [broken, setBroken] = useState(false);
+  const look = LOOKS[useHighlight(offer) ?? "normal"];
   if (broken || !offer.image_url) return null;
   const noPrice = hidesPrice(offer);
   const discount = noPrice ? null : discountPercent(offer.price, offer.old_price);
@@ -62,11 +95,12 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
           -{discount}%
         </span>
       ) : null}
+      <HighlightTag offer={offer} className="absolute -bottom-2 left-1/2 -translate-x-1/2 ring-2 ring-white/20" />
     </>
   );
-  const titleClass = "line-clamp-2 text-sm font-medium text-zinc-900";
+  const titleClass = `line-clamp-2 text-sm font-medium ${look.title}`;
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+    <article className={`group flex h-full flex-col overflow-hidden rounded-2xl border p-2 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${look.card}`}>
       {offer.id ? (
         <Link href={`/oferta/${offer.id}`} className="relative block">{picture}</Link>
       ) : (
@@ -74,7 +108,7 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
       )}
       <div className="flex flex-1 flex-col gap-2 px-1.5 pb-1 pt-3">
         {offer.id ? (
-          <Link href={`/oferta/${offer.id}`} className={`${titleClass} group-hover:text-marca-escuro`}>
+          <Link href={`/oferta/${offer.id}`} className={`${titleClass} ${look.titleHover}`}>
             {offer.title}
           </Link>
         ) : (
@@ -82,13 +116,13 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
         )}
         <div className="mt-auto">
           {offer.old_price && discount ? (
-            <div className="text-xs text-zinc-400 line-through">{formatPrice(offer.old_price)}</div>
+            <div className={`text-xs line-through ${look.old}`}>{formatPrice(offer.old_price)}</div>
           ) : null}
           {noPrice || offer.price == null ? null : (
-            <div className="text-lg font-bold text-zinc-900">{formatPrice(offer.price)}</div>
+            <div className={`text-lg font-bold ${look.price}`}>{formatPrice(offer.price)}</div>
           )}
           {offer.coupon_code ? (
-            <div className="mt-1 text-xs text-emerald-700">
+            <div className={`mt-1 text-xs ${look.coupon}`}>
               Cupom: <strong>{offer.coupon_code}</strong>
               {offer.expires_at ? ` (até ${formatDay(offer.expires_at)})` : null}
             </div>
@@ -98,7 +132,7 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
           offer={offer}
           className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${CTA_CLASS}`}
         />
-        <p className="truncate text-center text-[11px] text-zinc-500">{soldAt(offer)}</p>
+        <p className={`truncate text-center text-[11px] ${look.store}`}>{soldAt(offer)}</p>
       </div>
     </article>
   );

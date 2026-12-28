@@ -1,6 +1,6 @@
 import { clearExpiredCoupons, deactivateStale, upsertOffers } from "./offers";
 import { getAdminClient } from "./supabase";
-import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressPrices } from "./sources/aliexpress";
+import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressOrigin, fetchAliExpressPrices } from "./sources/aliexpress";
 import { awinConfigured, fetchAwinOffers } from "./sources/awin";
 import { SYNC_CONFIG, type SyncSlice } from "./sources/config";
 import { fetchShopeeOffers, shopeeConfigured } from "./sources/shopee";
@@ -27,6 +27,9 @@ export interface SyncResult {
   error?: string;
   /** Falhas parciais: a loja respondeu, mas não para tudo o que foi pedido. */
   warning?: string;
+  /** Conferência de origem: quantos produtos foram conferidos e quantos saem do Brasil. */
+  checked?: number;
+  inBrazil?: number;
 }
 
 /**
@@ -72,6 +75,78 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
   return { source: "aliexpress-precos", status: "ok", saved, deactivated: gone.length };
 }
 
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+/**
+ * Confere de onde o AliExpress envia cada produto, para a seção "Já no Brasil".
+ * A API de busca não informa a origem, então é uma chamada por produto. Como não dá tempo de
+ * conferir o catálogo todo de uma vez, a ordem é: confirmados que precisam de nova conferência,
+ * produtos de entrega rápida ainda não conferidos e, por fim, o resto do catálogo.
+ */
+export async function checkAliExpressOrigins(slice: SyncSlice): Promise<SyncResult> {
+  const { budgetMs, deliveryDays, recheckBrazilDays, recheckOthersDays } = SYNC_CONFIG.origin;
+  const deadline = Date.now() + budgetMs;
+  const db = getAdminClient();
+  const cutoff = daysAgo(recheckOthersDays);
+  const pending = () =>
+    // Oferta cadastrada no painel pode ter um código interno no lugar do número do produto.
+    db.from("offers").select("external_id").eq("source", "aliexpress").eq("active", true).filter("external_id", "match", "^[0-9]+$");
+  const ids = new Set<string>();
+  const add = ({ data, error }: { data: { external_id: string }[] | null; error: { message: string } | null }) => {
+    if (error) throw new Error(`Erro ao ler ofertas: ${error.message}`);
+    for (const r of data ?? []) ids.add(r.external_id);
+  };
+
+  add(await pending().eq("ships_from_brazil", true).lt("origin_checked_at", daysAgo(recheckBrazilDays)).limit(500));
+
+  const { offers: fast, warning } = await fetchAliExpressOffers(slice, deliveryDays);
+  await upsertOffers(fast);
+  for (let i = 0; i < fast.length; i += 100) {
+    add(
+      await pending()
+        .in("external_id", fast.slice(i, i + 100).map((o) => o.external_id))
+        .or(`origin_checked_at.is.null,origin_checked_at.lt.${cutoff}`),
+    );
+  }
+  add(
+    await pending()
+      .or(`origin_checked_at.is.null,origin_checked_at.lt.${cutoff}`)
+      .order("origin_checked_at", { nullsFirst: true })
+      .limit(500),
+  );
+
+  let checked = 0;
+  let inBrazil = 0;
+  let failures = 0;
+  let failuresInRow = 0;
+  let lastError: Error | undefined;
+  for (const id of ids) {
+    if (Date.now() > deadline) break;
+    let origin: boolean | null;
+    try {
+      origin = await fetchAliExpressOrigin(id);
+      failuresInRow = 0;
+    } catch (err) {
+      failures++;
+      lastError = err as Error;
+      // Falhas seguidas são problema da API ou de permissão, não do produto.
+      if (++failuresInRow >= 5) break;
+      continue;
+    }
+    const { error } = await db
+      .from("offers")
+      .update({ ships_from_brazil: origin, origin_checked_at: new Date().toISOString() })
+      .eq("source", "aliexpress")
+      .eq("external_id", id);
+    if (error) throw new Error(`Erro ao gravar a origem: ${error.message}`);
+    checked++;
+    if (origin) inBrazil++;
+  }
+  if (checked === 0 && lastError) throw lastError;
+  const warnings = [warning, lastError && `${failures} produtos falharam. Último erro: ${lastError.message}`].filter(Boolean);
+  return { source: "aliexpress-origem", status: "ok", checked, inBrazil, warning: warnings.join(" ") || undefined };
+}
+
 /** Busca ofertas em todas as lojas com API configurada. Uma loja com erro não trava as outras. */
 export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResult[]> {
   const results: SyncResult[] = [];
@@ -100,6 +175,14 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       results.push(await refreshAliExpressManual());
     } catch (err) {
       results.push({ source: "aliexpress-precos", status: "error", error: (err as Error).message });
+    }
+  }
+  // Demorada, então só roda quando pedida pelo nome.
+  if (only === "aliexpress-origem" && aliexpressConfigured()) {
+    try {
+      results.push(await checkAliExpressOrigins(slice));
+    } catch (err) {
+      results.push({ source: "aliexpress-origem", status: "error", error: (err as Error).message });
     }
   }
   return results;
