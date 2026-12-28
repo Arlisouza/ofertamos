@@ -123,7 +123,7 @@ export function inWords(n: number): string {
   return `${thousands === 1 ? "mil" : `${inWords(thousands)} mil`}${joint}${rest ? inWords(rest) : ""}`;
 }
 
-/** Preço do jeito que se fala: "dezesseis e noventa e nove", "trinta reais". */
+/** Preço do jeito que se fala: "dezesseis e noventa e nove", "treze reais e noventa", "trinta reais". */
 export function spokenPrice(price: number): string {
   const total = Math.round(price * 100);
   const [reais, cents] = [Math.floor(total / 100), total % 100];
@@ -131,5 +131,6 @@ export function spokenPrice(price: number): string {
   if (cents === 0) return money;
   // "Dezesseis e cinco" confundiria: com poucos centavos, fala por inteiro.
   if (cents < 10) return `${money} e ${inWords(cents)} ${cents === 1 ? "centavo" : "centavos"}`;
-  return `${inWords(reais)} e ${inWords(cents)}`;
+  // "Treze e noventa" soa como "três e noventa": de onze a quinze, "reais" separa as duas partes.
+  return `${inWords(reais).endsWith("ze") ? money : inWords(reais)} e ${inWords(cents)}`;
 }
