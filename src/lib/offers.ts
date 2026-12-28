@@ -72,7 +72,9 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
   }
 
-  const { data, error } = await q;
+  let { data, error } = await q;
+  // Com a sincronização gravando, o banco às vezes passa do tempo limite (57014). Sem repetir, a publicação do site falha.
+  if (error?.code === "57014") ({ data, error } = await q);
   if (error) throw new Error(`Erro ao buscar ofertas: ${error.message}`);
   return (data ?? []).map(normalize).map(withCheckedPrice);
 }

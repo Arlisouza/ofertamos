@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { logoPlayer, logoScene } from "./logo.mjs";
 
 /**
  * Cena do reel como página: `render(t)` desenha o instante `t`, em segundos, sempre igual.
@@ -34,14 +35,19 @@ const product = ({ headline, price, photo }, i) => {
   </section>`;
 };
 
-export async function scenePage({ cover, note, products }, times, seconds) {
+export async function fontFaces() {
   const fonts = await Promise.all(
     [500, 700, 900].map(async (weight) => {
       const data = await readFile(new URL(`../assets/fontes/MPLUSRounded1c-${weight}.ttf`, import.meta.url), "base64");
       return `@font-face{font-family:R;font-weight:${weight};src:url(data:font/ttf;base64,${data})}`;
     }),
   );
-  return `<!doctype html><meta charset="utf-8"><style>${fonts.join("")}
+  return fonts.join("");
+}
+
+export async function scenePage({ cover, note, products }, times, seconds) {
+  const [fonts, end] = await Promise.all([fontFaces(), logoScene({ width: 1080, height: 1920, line: "Qual você levaria?" })]);
+  return `<!doctype html><meta charset="utf-8"><style>${fonts}
 * { margin: 0; box-sizing: border-box }
 body { width: 1080px; height: 1920px; overflow: hidden; font-family: R; background: ${BLACK} }
 section { position: absolute; inset: 0; overflow: hidden }
@@ -59,28 +65,21 @@ h1 { position: absolute; left: 72px; font-weight: 900; font-size: 96px; line-hei
 .line > span { display: inline-block }
 #site { position: absolute; left: 72px; top: 225px; font-size: 38px; font-weight: 900; z-index: 9; color: ${WHITE}; background: ${BLACK}; padding: 10px 24px; border-radius: 40px }
 #note { position: absolute; left: 72px; top: 1480px; font-size: 30px; font-weight: 500; z-index: 9 }
-#open, #end { background: ${YELLOW}; color: ${BLACK} }
-#end .dot { position: absolute; border-radius: 50%; background: ${RED}; width: 300px; height: 300px }
-#end p { position: absolute; left: 72px; top: 1290px; font-weight: 700; font-size: 56px }
+#open { background: ${YELLOW}; color: ${BLACK} }
 </style>
 ${products.map(product).join("")}
 <section id="open">
   <div class="bar" style="background:${RED};top:600px;left:330px"></div>
   <h1 style="font-size:170px;top:760px">${lines(cover)}</h1>
 </section>
-<section id="end">
-  <div class="dot" style="left:130px;top:330px"></div><div class="dot" style="left:650px;top:760px"></div>
-  <div class="bar" style="background:${WHITE};width:920px;height:130px;left:80px;top:630px;transform-origin:50% 50%"></div>
-  <h1 style="top:1130px;font-size:104px">${lines("ofertamos.com.br")}</h1>
-  <p>@ofertamos<br>Qual você levaria?</p>
-</section>
+${end}
 <div id="site">ofertamos.com.br &nbsp; @ofertamos</div>
 <div id="note">${escape(note)}</div>
-<script>(${player})(${JSON.stringify({ times, seconds, colors: products.map((_, i) => LOOKS[i % LOOKS.length].text) })})</script>`;
+<script>(${player})(${logoPlayer}, ${JSON.stringify({ times, seconds, colors: products.map((_, i) => LOOKS[i % LOOKS.length].text) })})</script>`;
 }
 
 /** Roda dentro da página. */
-function player({ times, seconds, colors }) {
+function player(logoPlayer, { times, seconds, colors }) {
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const out = (x) => 1 - Math.pow(1 - clamp(x), 4);
   const inOut = (x) => ((x = clamp(x)) < 0.5 ? 4 * x ** 3 : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -109,6 +108,7 @@ function player({ times, seconds, colors }) {
   const wipe = (amount, x, y) => `circle(${150 * inOut(amount)}% at ${x}% ${y}%)`;
   const show = (e, on) => (e.style.visibility = on ? "visible" : "hidden");
 
+  const logo = logoPlayer(end);
   window.render = (t) => {
     reveal(open, t + 0.6);
     open.querySelector(".bar").style.width = `${300 + 700 * out(t / 0.9)}px`;
@@ -135,11 +135,7 @@ function player({ times, seconds, colors }) {
     end.style.zIndex = 6;
     show(end, u > -0.3);
     end.style.clipPath = wipe((u + 0.3) / 0.6, 20, 80);
-    reveal(end, u - 0.3);
-    const [a, b] = all(end, ".dot");
-    a.style.transform = `translateY(${-700 * (1 - out((u - 0.05) / 0.6))}px)`;
-    b.style.transform = `translateY(${1200 * (1 - out((u - 0.15) / 0.6))}px)`;
-    end.querySelector(".bar").style.clipPath = `inset(0 ${50 * (1 - out((u - 0.3) / 0.6))}% round 65px)`;
+    logo(u);
 
     show(site, t <= last - 0.1);
     show(note, t > first + 0.2 && t < last - 0.1);
