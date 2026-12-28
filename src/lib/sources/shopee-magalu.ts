@@ -43,15 +43,18 @@ export async function fetchMagaluOffers({ round }: SyncSlice): Promise<Collected
   let lastError: Error | undefined;
   for (const shopId of shops) {
     let first = (round % rounds) * pagesPerRound + 1;
+    let empty = true;
     for (let page = first; page < first + pagesPerRound && Date.now() < deadline; page++) {
       try {
         const res = await listShopeeShop(shopId, page);
-        if (page > 1 && page === first && res.offers.length === 0 && !res.more) {
+        if (first > 1 && empty && res.offers.length === 0 && !res.more) {
           // Esta rodada começaria depois do fim do catálogo: volta ao início, para atualizar os preços.
+          // Vale também quando a primeira página deu erro e só a seguinte mostrou que o catálogo acabou.
           first = 1;
           page = 0;
           continue;
         }
+        if (res.offers.length > 0) empty = false;
         for (const o of res.offers) offers.set(o.external_id, o);
         if (!res.more) break;
       } catch (err) {
