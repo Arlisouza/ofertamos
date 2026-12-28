@@ -15,7 +15,7 @@ substitutions:
   # ID de medição do Google Analytics (G-...). Vazio desliga a tag.
   _GA_ID: G-940V7T7VHB
   # ID do Pixel da Meta. Vazio desliga.
-  _META_PIXEL_ID: ""
+  _META_PIXEL_ID: "1863987294723779"
   # App da Meta que publica no @ofertamos e a configuração de login dele. Não são segredo:
   # a chave INSTAGRAM_APP_SECRET fica só no console do Cloud Run.
   _INSTAGRAM_APP_ID: "2271682590359620"
