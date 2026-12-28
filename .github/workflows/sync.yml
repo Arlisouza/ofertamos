@@ -14,10 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  actions: write # para chamar o workflow dos reels
-
-permissions:
-  actions: write # para chamar a próxima execução
+  actions: write # para chamar o workflow dos reels e a próxima execução
 
 jobs:
   sync:
