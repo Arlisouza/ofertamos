@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { CATEGORIES } from "@/lib/catalog";
+import { GUIDES } from "@/lib/guides";
 import { listOffersForSitemap, OFFERS_TAG } from "@/lib/offers";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
@@ -24,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(offers.some((o) => o.made_in_brazil) ? ["/fabricado-no-brasil"] : []),
     "/cupons",
     ...CATEGORIES.filter((c) => categories.has(c.slug)).map((c) => `/categoria/${c.slug}`),
+    "/guias",
     "/sobre",
     "/como-funciona",
     "/contato",
@@ -33,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...paths.map((path) => ({ url: new URL(path, SITE.url).href })),
+    ...GUIDES.map((g) => ({ url: new URL(`/guias/${g.slug}`, SITE.url).href, lastModified: g.updated })),
     ...offers.map((o) => ({
       url: new URL(`/oferta/${o.id}`, SITE.url).href,
       lastModified: o.updated_at,

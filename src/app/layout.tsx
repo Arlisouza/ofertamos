@@ -145,6 +145,7 @@ function Footer() {
           <h3 className="font-bold text-zinc-900">Ofertas</h3>
           <Link href="/" className={`block ${link}`}>Todas as ofertas</Link>
           <Link href="/cupons" className={`block ${link}`}>Cupons</Link>
+          <Link href="/guias" className={`block ${link}`}>Guias de compra</Link>
         </div>
         <div className={col}>
           <h3 className="font-bold text-zinc-900">Institucional</h3>

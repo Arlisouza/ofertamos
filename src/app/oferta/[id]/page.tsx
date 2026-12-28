@@ -1,7 +1,9 @@
+import { JsonLd } from "@/components/JsonLd";
 import { OfferImage } from "@/components/OfferCard";
 import { getCategory } from "@/lib/catalog";
 import { discountPercent, formatDay, formatPrice } from "@/lib/format";
 import { getOffer, toCard } from "@/lib/offers";
+import { breadcrumbData, productData } from "@/lib/structured-data";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import { HighlightTag } from "@/components/HighlightTag";
 import { StoreButton } from "@/components/StoreButton";
@@ -34,8 +36,17 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
   const category = getCategory(offer.category_slug);
   const updated = new Date(offer.updated_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
+  const product = productData(offer);
+
   return (
     <article className="grid gap-6 rounded-xl border border-zinc-200 bg-white p-4 md:grid-cols-2 md:p-8">
+      {product ? <JsonLd data={product} /> : null}
+      <JsonLd
+        data={breadcrumbData([
+          ...(category ? [{ name: category.name, path: `/categoria/${category.slug}` }] : []),
+          { name: offer.title, path: `/oferta/${offer.id}` },
+        ])}
+      />
       <OfferImage offer={offer} className="aspect-square w-full rounded-lg" />
       <div className="flex flex-col gap-3">
         {category ? (

@@ -1,6 +1,11 @@
 import { Prose } from "@/components/Prose";
+import Link from "next/link";
 
-export const metadata = { title: "Sobre o Ofertamos", alternates: { canonical: "/sobre" } };
+export const metadata = {
+  title: { absolute: "Sobre o Ofertamos: quem somos e como escolhemos as ofertas" },
+  description: "O Ofertamos reúne ofertas de lojas online. Veja como as ofertas são escolhidas, como ganhamos dinheiro e o que conferir antes de comprar.",
+  alternates: { canonical: "/sobre" },
+};
 
 export default function AboutPage() {
   return (
@@ -8,6 +13,18 @@ export default function AboutPage() {
       <p>
         O Ofertamos reúne promoções de várias lojas online para você encontrar
         o melhor preço sem precisar visitar cada site.
+      </p>
+      <h2>Como escolhemos as ofertas</h2>
+      <ul>
+        <li>Buscamos produtos nos catálogos que as lojas parceiras liberam para afiliados.</li>
+        <li>As listas misturam as lojas, para nenhuma ficar sempre na frente.</li>
+        <li>Só publicamos anúncio com foto do produto.</li>
+        <li>Oferta que deixa de aparecer no catálogo da loja sai do site.</li>
+        <li>O valor da comissão não muda a ordem das listas.</li>
+      </ul>
+      <p>
+        A seleção é automática e nós não testamos os produtos. O preço anterior é informado pela loja. Veja{" "}
+        <Link href="/guias/como-saber-se-o-desconto-e-real">como saber se o desconto é real</Link>.
       </p>
       <h2>Transparência</h2>
       <p>

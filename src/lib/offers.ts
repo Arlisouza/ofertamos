@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { SAMPLE_OFFERS } from "./sample-data";
 import { getAdminClient, getPublicClient } from "./supabase";
 import { balance, interleave } from "./mix";
+import type { Guide } from "./guides";
 import type { CardOffer, Offer, OfferInput, OfferPage, StoryOffer } from "./types";
 
 export const OFFERS_TAG = "offers";
@@ -122,6 +123,23 @@ export async function listTopDiscounts(limit = 10): Promise<Offer[]> {
         .filter((o) => pct(o) > 0)
         .sort((a, b) => pct(b) - pct(a))
         .slice(0, limit),
+    ),
+  );
+  return balance(lists, limit);
+}
+
+/** Ofertas de um guia: o produto em si, sem acessórios, na faixa de preço dele e com as lojas equilibradas. */
+export async function listForGuide(filter: NonNullable<Guide["offers"]>, limit = 10): Promise<Offer[]> {
+  const lists = await Promise.all(
+    MIX_SOURCES.map(async (source) =>
+      (await listOffers({ source, search: filter.search, limit: 200 })).filter(
+        (o) =>
+          filter.match.test(o.title) &&
+          !filter.skip.test(o.title) &&
+          o.price != null &&
+          o.price >= (filter.minPrice ?? 0) &&
+          o.price <= (filter.maxPrice ?? Infinity),
+      ),
     ),
   );
   return balance(lists, limit);
