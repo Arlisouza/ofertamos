@@ -17,6 +17,7 @@ interface AeProduct {
   product_id: number | string;
   product_title: string;
   product_main_image_url?: string;
+  product_video_url?: string;
   product_detail_url?: string;
   promotion_link?: string;
   target_sale_price?: string;
@@ -38,6 +39,12 @@ function couponOf(p: AeProduct): { coupon_code: string | null; expires_at: strin
   const end = Date.parse(`${info?.code_availabletime_end?.replace(" ", "T")}+08:00`);
   if (Number.isNaN(end) || end <= Date.now()) return none;
   return { coupon_code: code, expires_at: new Date(end).toISOString() };
+}
+
+/** Vídeo que o vendedor colocou no produto. Sempre em https, para tocar no site. */
+function videoOf(p: AeProduct): string | null {
+  const url = p.product_video_url?.trim().replace(/^(http:)?\/\//, "https://");
+  return url?.startsWith("https://") ? url : null;
 }
 
 export function aliexpressConfigured(): boolean {
@@ -129,6 +136,7 @@ function toOffers(json: Record<string, unknown>, key: string, minDiscount: numbe
       price,
       old_price: oldPrice && oldPrice > price ? oldPrice : null,
       image_url: p.product_main_image_url ?? null,
+      video_url: videoOf(p),
       store_name: "AliExpress",
       store_slug: "aliexpress",
       category_slug: categorize(p.product_title, p.first_level_category_name),
@@ -202,6 +210,7 @@ export interface PriceUpdate {
   price: number;
   old_price: number | null;
   image_url: string | null;
+  video_url: string | null;
   coupon_code: string | null;
   expires_at: string | null;
 }
@@ -233,6 +242,7 @@ export async function fetchAliExpressPrices(ids: string[]): Promise<PriceUpdate[
       price,
       old_price: oldPrice && oldPrice > price ? oldPrice : null,
       image_url: p.product_main_image_url ?? null,
+      video_url: videoOf(p),
       ...couponOf(p),
     });
   }

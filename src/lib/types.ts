@@ -16,6 +16,8 @@ export interface Offer {
   price: number | null;
   old_price: number | null;
   image_url: string | null;
+  /** Vídeo do produto fornecido pela API da loja, quando existe. Aparece nos stories. */
+  video_url?: string | null;
   store_name: string;
   store_slug: string;
   category_slug: string;
@@ -38,6 +40,9 @@ export type CardOffer = Pick<
   Offer,
   "source" | "external_id" | "title" | "price" | "old_price" | "image_url" | "store_name" | "affiliate_url" | "coupon_code" | "expires_at"
 > & { id?: string };
+
+/** Produto com vídeo, para os stories da página inicial. */
+export type StoryOffer = CardOffer & { id: string; image_url: string; video_url: string };
 
 /** Uma parte de uma lista sem fim. `next` é o que pedir em seguida; null = acabou. */
 export interface OfferPage {

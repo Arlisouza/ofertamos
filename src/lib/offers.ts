@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { SAMPLE_OFFERS } from "./sample-data";
 import { getAdminClient, getPublicClient } from "./supabase";
 import { balance, interleave } from "./mix";
-import type { CardOffer, Offer, OfferInput, OfferPage } from "./types";
+import type { CardOffer, Offer, OfferInput, OfferPage, StoryOffer } from "./types";
 
 export const OFFERS_TAG = "offers";
 
@@ -15,6 +15,7 @@ export interface OfferQuery {
   search?: string;
   featured?: boolean;
   withCoupon?: boolean;
+  withVideo?: boolean;
   /** Campanha sazonal, ex.: "natal". */
   campaign?: string;
   limit?: number;
@@ -37,6 +38,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
         (!query.category || o.category_slug === query.category) &&
         (!query.featured || o.featured) &&
         (!query.withCoupon || Boolean(o.coupon_code)) &&
+        (!query.withVideo || Boolean(o.video_url)) &&
         (!query.campaign || o.campaign === query.campaign) &&
         (!search || o.title.toLowerCase().includes(search)),
     ).slice(0, limit);
@@ -54,6 +56,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   if (query.category) q = q.eq("category_slug", query.category);
   if (query.featured) q = q.eq("featured", true);
   if (query.withCoupon) q = q.not("coupon_code", "is", null);
+  if (query.withVideo) q = q.not("video_url", "is", null);
   if (query.campaign) q = q.eq("campaign", query.campaign);
   if (query.search) {
     q = q.textSearch("title", query.search, { type: "websearch", config: "portuguese" });
@@ -79,6 +82,23 @@ export async function listBalanced(query: OfferQuery & { limit: number }): Promi
     await Promise.all(MIX_SOURCES.map((source) => listOffers({ ...query, source }))),
     query.limit,
   );
+}
+
+/**
+ * Produtos com vídeo para os stories, variando as categorias. Hoje só a API do AliExpress traz vídeo;
+ * uma loja nova com vídeo entra sozinha, equilibrada com as outras.
+ */
+export async function listStories(limit = 12): Promise<StoryOffer[]> {
+  const lists = await Promise.all(
+    MIX_SOURCES.map(async (source) => {
+      const byCategory = new Map<string, Offer[]>();
+      for (const o of await listOffers({ source, withVideo: true, limit: 100 })) {
+        byCategory.set(o.category_slug, [...(byCategory.get(o.category_slug) ?? []), o]);
+      }
+      return interleave([...byCategory.values()]);
+    }),
+  );
+  return balance(lists, limit).map((o) => ({ ...toCard(o), id: o.id, image_url: o.image_url!, video_url: o.video_url! }));
 }
 
 /** Ofertas com maior desconto em %, entre as mais recentes de cada loja, intercaladas. */
