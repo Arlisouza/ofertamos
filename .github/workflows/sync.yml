@@ -37,7 +37,7 @@ jobs:
           # A loja que falha em todas as partes entra nesta lista. Falha solta é comum e a volta seguinte cobre.
           # Cada chamada tem até 5 minutos no servidor, por isso as lojas grandes vão em partes.
           chamar() {
-            curl -sS --fail-with-body -X POST "$SITE_URL/api/sync?$1&rodada=$rodada" \
+            curl -sS --fail-with-body -X POST "$SITE_URL/api/sync?$1&rodada=$rodada$renovar" \
               -H "Authorization: Bearer $CRON_SECRET" --max-time 300
           }
           loja() { # nome, partes
@@ -50,9 +50,11 @@ jobs:
           }
           volta() {
             falhas=""
+            renovar="&renovar=nao" # as listas do site só são relidas na última chamada, para poupar o banco
             # O número da volta escolhe quais páginas do catálogo ler, para ir cada vez mais fundo.
             rodada=$(($(date +%s) / 3600))
-            loja categorias 1 # passa ofertas antigas para a categoria certa quando as regras mudam
+            # Passa ofertas antigas para a categoria certa quando as regras mudam. Lê o catálogo todo, por isso só na primeira volta.
+            [ "$1" -gt 1 ] || loja categorias 1
             loja shopee 4 # a Shopee recusa parte das chamadas ("System Error") e as repetições tomam tempo
             loja shopee-magalu 1 # loja oficial da Magalu dentro da Shopee
             loja aliexpress 3
@@ -60,10 +62,14 @@ jobs:
             loja awin 1
             loja shopee-fabricados 1 # produtos da Shopee fabricados no Brasil (lista diária)
             loja aliexpress-origem 3 # quais produtos do AliExpress já estão no Brasil (uma chamada da API por produto)
+            renovar=""
+            loja cupons-vencidos 1 # tem de ser a última: é ela que renova as listas do site
           }
+          n=0
           while :; do
             comeco=$SECONDS
-            volta
+            n=$((n + 1))
+            volta "$n"
             echo "::notice::Volta das $(TZ=America/Sao_Paulo date +%H:%M) terminada em $(((SECONDS - comeco) / 60)) min.${falhas:+ Falharam:$falhas}"
             # Há um reel por dia e o horário próprio dele quase nunca roda. Vem depois dos preços novos, que refazem vídeos.
             gh workflow run reels.yml --ref main || echo "::warning::Não deu para chamar a gravação dos reels."

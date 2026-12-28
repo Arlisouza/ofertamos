@@ -9,6 +9,7 @@ export const maxDuration = 300;
  * Sincroniza as ofertas das lojas com API.
  * Chamado de hora em hora pelo GitHub Actions (.github/workflows/sync.yml).
  * Uso: POST /api/sync?source=shopee&parte=1&partes=3&rodada=42  com  Authorization: Bearer CRON_SECRET
+ * renovar=nao grava sem renovar as listas do site; a última chamada da volta deve renovar.
  * parte/partes dividem as palavras-chave; rodada escolhe quais páginas do catálogo ler.
  */
 export async function POST(request: Request) {
@@ -25,7 +26,8 @@ export async function POST(request: Request) {
     round: int("rodada", 0),
   };
   const results = await syncAll(slice, params.get("source") ?? undefined);
-  revalidateTag(OFFERS_TAG, "max");
+  // Renovar faz o site reler todas as listas do banco, então a volta de hora em hora renova só na última chamada.
+  if (params.get("renovar") !== "nao") revalidateTag(OFFERS_TAG, "max");
   // 502 faz o workflow do GitHub ficar vermelho; com 207 a falha passava por sucesso.
   const failed = results.some((r) => r.status === "error");
   return Response.json({ results }, { status: failed ? 502 : 200 });
