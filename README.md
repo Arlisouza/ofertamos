@@ -14,15 +14,16 @@ Feito com Next.js 16 + Supabase (Postgres). Hospedagem: Google Cloud Run.
 | Lojas da Awin | Automático, feeds de produtos | De hora em hora (a loja costuma atualizar o feed 1x por dia) |
 | Mercado Livre | Manual, pelo painel `/admin` | Quando você cadastrar |
 | Magalu | Pela loja oficial dela na Shopee (API da Shopee). Pelo programa da própria Magalu, só manual, no painel `/admin` | De hora em hora |
-| Shein e Temu | Manual, pelo painel `/admin` | Quando você cadastrar |
+| Shein, Temu e TikTok Shop | Manual, pelo painel `/admin` | Quando você cadastrar |
 | Amazon | Manual pelo painel; automático depois de 10 vendas em 30 dias (Creators API, a implementar) | |
 
 Ofertas automáticas que somem da loja por 48 horas são pausadas sozinhas. Ofertas manuais só
 saem do ar quando você pausa no painel. Oferta pausada no painel continua pausada: a sincronização
 não a coloca de volta no ar.
 
-Shein, Temu, Magalu e Mercado Livre não têm API para nós: o preço delas é conferido à mão, em "Conferir
-preços à mão" no `/admin`. Depois de 7 dias sem conferência, o anúncio fica no ar sem o preço.
+Shein, Temu, TikTok Shop, Magalu e Mercado Livre não têm API ligada ao site: o preço delas é conferido à mão, em "Conferir
+preços à mão" no `/admin`. Depois de 7 dias sem conferência, o anúncio fica no ar sem o preço. O link de
+afiliado do TikTok Shop vale até 100 dias: aos 90, a mesma lista pede para trocar.
 
 **Listas sem fim:** a página inicial, as categorias e a busca misturam as ofertas de todas as lojas e
 carregam mais conforme a pessoa rola a tela (`/api/ofertas`). A busca junta as ofertas do banco com o
