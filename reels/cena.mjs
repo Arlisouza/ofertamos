@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { footer, logoPlayer, logoScene } from "./logo.mjs";
+import { logoPlayer, logoScene } from "./logo.mjs";
 
 /**
  * Cena do reel como página: `render(t)` desenha o instante `t`, em segundos, sempre igual.
@@ -21,6 +21,15 @@ const lines = (text) =>
     .split("\n")
     .map((line) => `<span class="line"><span>${escape(line)}</span></span>`)
     .join("");
+
+/**
+ * Rodapé dos posts de feed (src/lib/instagram/art.tsx): site à esquerda, perfil à direita, na cor do texto.
+ * No vídeo ele sobe e recua da direita, porque o Instagram cobre essas beiradas com a legenda e os botões.
+ */
+const footer = (color, small) => `<footer style="position:absolute;left:72px;right:120px;top:1452px;display:flex;justify-content:space-between;align-items:center;color:${color};line-height:1.3">
+    <div><div style="font-size:38px;font-weight:900">ofertamos.com.br</div><div style="font-size:27px;font-weight:500">${small}</div></div>
+    <div style="font-size:40px;font-weight:900">@ofertamos</div>
+  </footer>`;
 
 const product = ({ headline, price, photo }, i, note) => {
   const look = LOOKS[i % LOOKS.length];
