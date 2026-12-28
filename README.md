@@ -73,6 +73,30 @@ automaticamente, porque os programas de afiliados proíbem raspagem.
 Todo anúncio precisa ter foto: sem ela a oferta não aparece no site. Como a Amazon só permite foto pela
 Creators API, ofertas da Amazon ficam de fora até essa API ser liberada.
 
+## Posts do Instagram
+
+`/admin/instagram` é a fila de posts do @ofertamos: o site escolhe as ofertas, monta a arte e a legenda, e
+**nada é publicado sem aprovação**. São um post às 19h e dois stories (12h e 17h) por dia, com um tema por
+dia da semana (`src/lib/instagram/prepare.ts`).
+
+- **Frases:** `src/lib/instagram/ideas.ts` tem as ideias escritas à mão. Só entram ofertas da Shopee que
+  combinam com uma ideia, com foto sem texto do vendedor. Para variar mais, acrescente ideias ali.
+- **Artes:** `src/lib/instagram/art.tsx`, em JPEG, servidas em `/api/instagram/arte/:id/:pagina`.
+- **Preço:** é conferido de novo na hora de publicar. Se mudou ou a oferta saiu do ar, o post volta para aprovação.
+- **Link do perfil:** `/instagram` mostra os produtos dos posts publicados. Os cliques dali aparecem no painel.
+- **Aviso:** link de afiliado é publicidade (Conar), por isso a legenda precisa começar com "Publicidade".
+
+Para ligar:
+
+1. Rode `supabase/migrations/0009_instagram.sql` no SQL Editor do Supabase.
+2. Crie um app em developers.facebook.com com a API do Instagram (login do Instagram), cadastre a URI
+   `https://ofertamos.com.br/admin/instagram/callback` e coloque `INSTAGRAM_APP_ID` e `INSTAGRAM_APP_SECRET` no
+   Cloud Run. O perfil precisa ser profissional.
+3. No painel, toque em "Conectar o @ofertamos". O acesso vale 60 dias e se renova sozinho enquanto houver posts.
+4. No Google Cloud Scheduler, crie uma tarefa a cada 10 minutos (`*/10 * * * *`) com POST para
+   `/api/instagram/rotina` no endereço `run.app` do Cloud Run, cabeçalho `Authorization: Bearer` + `CRON_SECRET` e
+   prazo de 5 minutos. O agendamento do GitHub atrasa horas, por isso não serve aqui.
+
 ## Banners e destaques
 
 Os banners da página inicial escolhem sozinhos as melhores ofertas do banco, com as lojas intercaladas

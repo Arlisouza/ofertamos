@@ -1,6 +1,7 @@
 import { formatPrice } from "@/lib/format";
 import { listOffersForAdmin } from "@/lib/offers";
 import { isDemoMode } from "@/lib/supabase";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { OfferForm } from "./OfferForm";
@@ -98,7 +99,12 @@ export default function AdminPage() {
         <OfferForm />
       </div>
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Ofertas</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Ofertas</h2>
+          <Link href="/admin/instagram" className="text-sm font-semibold text-marca hover:underline">
+            Posts do Instagram →
+          </Link>
+        </div>
         <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-zinc-100" />}>
           <OfferTable />
         </Suspense>

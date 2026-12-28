@@ -1,18 +1,12 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
 import { updateTag } from "next/cache";
-import { isAdminAuthorization } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/require-admin";
 import { categorize, detectSource, getCategory, STORE_NAMES, slugify } from "@/lib/catalog";
 import { parsePrice } from "@/lib/format";
 import { OFFERS_TAG } from "@/lib/offers";
 import { getAdminClient } from "@/lib/supabase";
-
-async function requireAdmin() {
-  const h = await headers();
-  if (!isAdminAuthorization(h.get("authorization"))) throw new Error("Não autorizado");
-}
 
 export interface FormState {
   ok: boolean;
