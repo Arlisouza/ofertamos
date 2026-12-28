@@ -29,12 +29,12 @@ export function shopeeConfigured(): boolean {
 }
 
 /** A API falha de vez em quando para um pedido que funciona logo depois, então repete antes de desistir. */
-async function shopeeRequest<T>(query: string): Promise<T> {
+async function shopeeRequest<T>(query: string, attempts = 3): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await shopeeRequestOnce<T>(query);
     } catch (err) {
-      if (attempt === 3) throw err;
+      if (attempt >= attempts) throw err;
       await new Promise((r) => setTimeout(r, 1000 * attempt));
     }
   }
@@ -57,6 +57,7 @@ async function shopeeRequestOnce<T>(query: string): Promise<T> {
     },
     body: payload,
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
   });
   const json = await res.json();
   if (!res.ok || json.errors?.length) {
@@ -71,11 +72,13 @@ const PAGE_SIZE = 50;
 /** Busca uma página de produtos na Shopee por palavra-chave (usada na sincronização e na busca ao vivo). */
 export async function searchShopee(
   keyword: string,
-  { page = 1, sortType = 1, minDiscount = 0 }: {
+  { page = 1, sortType = 1, minDiscount = 0, attempts }: {
     page?: number;
     /** 1 = relevância, 2 = mais vendidos */
     sortType?: number;
     minDiscount?: number;
+    /** Quantas vezes tentar cada chamada (padrão: 3). */
+    attempts?: number;
   } = {},
 ): Promise<{ offers: OfferInput[]; more: boolean }> {
   const query = `{
@@ -86,7 +89,7 @@ export async function searchShopee(
   }`;
   const data = await shopeeRequest<{
     productOfferV2: { nodes: ShopeeNode[]; pageInfo: { hasNextPage: boolean } };
-  }>(query);
+  }>(query, attempts);
   const offers: OfferInput[] = [];
   for (const n of data.productOfferV2.nodes) {
     const price = parsePrice(n.priceMin);
@@ -113,16 +116,28 @@ export async function searchShopee(
   return { offers, more: data.productOfferV2.pageInfo.hasNextPage };
 }
 
+/** O servidor corta a chamada em 5 minutos; parar antes garante que o que já foi lido seja gravado. */
+const SYNC_BUDGET_MS = 150_000;
+
 export async function fetchShopeeOffers(slice: SyncSlice): Promise<Collected> {
   const { minDiscount, pagesPerRound, rounds } = SYNC_CONFIG.shopee;
   const offers = new Map<string, OfferInput>();
   let failures = 0;
+  let skipped = 0;
+  const deadline = Date.now() + SYNC_BUDGET_MS;
   let lastError: unknown;
-  for (const keyword of keywordsOf(slice)) {
+  // Cada rodada começa em uma palavra diferente: se o tempo acabar, não são sempre as mesmas que ficam de fora.
+  const words = keywordsOf(slice);
+  const shift = (slice.round * 17) % words.length;
+  for (const keyword of [...words.slice(shift), ...words.slice(0, shift)]) {
+    if (Date.now() > deadline) {
+      skipped++;
+      continue;
+    }
     const first = (slice.round % rounds) * pagesPerRound + 1;
     for (let page = first; page < first + pagesPerRound; page++) {
       try {
-        const res = await searchShopee(keyword, { page, sortType: 2, minDiscount });
+        const res = await searchShopee(keyword, { page, sortType: 2, minDiscount, attempts: 2 });
         for (const o of res.offers) offers.set(o.external_id, o);
         if (!res.more) break;
       } catch (err) {
@@ -136,6 +151,9 @@ export async function fetchShopeeOffers(slice: SyncSlice): Promise<Collected> {
   if (offers.size === 0 && failures > 0) throw lastError;
   return {
     offers: [...offers.values()],
-    warning: failures > 0 ? `${failures} palavras falharam. Último erro: ${(lastError as Error).message}` : undefined,
+    warning:
+      failures + skipped > 0
+        ? `${failures} palavras falharam e ${skipped} ficaram sem tempo. Último erro: ${(lastError as Error | undefined)?.message ?? "nenhum"}`
+        : undefined,
   };
 }
