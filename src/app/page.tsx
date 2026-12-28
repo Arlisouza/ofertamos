@@ -26,7 +26,8 @@ const MIN_ROW = 5;
 /** Vitrine de uma loja só não entra na página inicial, para nenhum parceiro predominar (Arli, 27/12/2026). */
 const oneStore = (offers: Offer[]) => new Set(offers.map((o) => o.source)).size < 2;
 
-const HAS_COMMUNITY = Boolean(SITE.telegramUrl || SITE.whatsappUrl);
+const CHANNELS = [SITE.whatsappUrl && "WhatsApp", SITE.telegramUrl && "Telegram"].filter(Boolean).join(" ou no ");
+const HAS_COMMUNITY = CHANNELS !== "";
 
 const DAY_SLIDE: Slide = {
   tag: SITE.slogan,
@@ -94,16 +95,16 @@ const TEXT_SLIDES: Slide[] = [
   },
   {
     tag: "Comunidade",
-    title: "Receba as promoções",
-    highlight: "antes de todo mundo",
-    text: "Entre no grupo do Ofertamos no Telegram ou no WhatsApp. É grátis.",
-    cta: "Quero participar",
+    title: "Receba os achados",
+    highlight: "no seu celular",
+    text: `Siga o canal do Ofertamos no ${CHANNELS}. É grátis.`,
+    cta: "Quero seguir",
     href: "#comunidade",
     tone: "escuro",
   },
 ];
 
-// Sem link de grupo, não oferece Telegram/WhatsApp (Arli pediu para retirar em 17/12/2026).
+// Sem link de canal, não oferece Telegram/WhatsApp (Arli pediu para retirar em 17/12/2026).
 const LAST_SLIDES = TEXT_SLIDES.filter((s) => HAS_COMMUNITY || s.href !== "#comunidade");
 
 /** Banner sem produtos bons o bastante no dia não aparece. */
