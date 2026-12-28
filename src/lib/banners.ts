@@ -24,7 +24,7 @@ const TYPES = {
     "organizador", "capa elastica", "almofada", "toalhas",
   ],
   moda: [
-    "mochila", "bolsa", "tenis", "sandalia|rasteir", "botas?", "shorts?", "camiseta|blusa", "jaqueta|casaco", "cinto",
+    "mochila", "bolsa", "tenis", "sandalia|rasteira|rasteirinha", "botas?", "shorts?", "camiseta|blusa", "jaqueta|casaco", "cinto",
     "secador", "escova secadora|hair styler", "mascara de cilios", "perfume", "oculos de sol",
   ],
 } as const;
@@ -37,12 +37,12 @@ const CATEGORIES_OF: Record<Theme, string[]> = {
   moda: ["moda", "beleza"],
 };
 
-const MATCHERS = Object.values(TYPES)
-  .flat()
-  .map((t) => new RegExp(`\\b(${t})`));
+const MATCHERS = Object.entries(TYPES).flatMap(([theme, types]) =>
+  types.map((t) => ({ theme, regex: new RegExp(`\\b(${t})s?\\b`) })),
+);
 
 /** Além das marcas comuns em cópias, produtos feitos para marca alheia, que confundem no banner. */
-const NOT_FOR_BANNER = /airpods|alexa|iphone|ipad|samsung|galaxy|cicaplast|marisa|replica|usado|refil|pe[cç]a de reposi/i;
+const NOT_FOR_BANNER = /airpods|alexa|iphone|ipad|samsung|galaxy|cicaplast|marisa|replica|usado|refil|motocicleta|pe[cç]a de reposi/i;
 
 /** Em português o nome do produto vem no começo do título; o resto são detalhes. */
 const TITLE_START = 40;
@@ -65,7 +65,7 @@ function candidate(offer: Offer): Candidate[] {
   if (SUSPECT_TITLE.test(title) || NOT_FOR_BANNER.test(title)) return [];
   // Só o começo do título: "Rádio de emergência ... com power bank" é um rádio.
   const start = fold(title).slice(0, TITLE_START);
-  const type = MATCHERS.findIndex((m) => m.test(start));
+  const type = MATCHERS.findIndex((m) => m.regex.test(start));
   if (type < 0) return [];
   // Desconto alto conta mais, e a economia em reais desempata a favor do produto que vale a visita.
   return [{ offer, type, score: (saving / old_price) * Math.log(saving + 1) + (offer.featured ? 100 : 0) }];
@@ -122,6 +122,9 @@ export async function bannerPicks(): Promise<BannerPicks> {
   };
 
   const queima = pick(all.map((l) => l.filter((c) => isBlaze(c.offer))));
-  const [eletronicos, casa, moda] = pools.map(pick);
+  // Nos temas entram só os tipos do próprio tema: a loja às vezes põe um secador em "casa".
+  const [eletronicos, casa, moda] = pools.map((lists, t) =>
+    pick(lists.map((l) => l.filter((c) => MATCHERS[c.type].theme === themes[t]))),
+  );
   return { queima, eletronicos, casa, moda, dia: pick(all) };
 }

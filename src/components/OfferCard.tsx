@@ -46,7 +46,7 @@ export function OfferImage({
   );
 }
 
-/** Cores do cartão: branco, preto na queima geral e roxo quando o prazo está acabando. */
+/** Cores do cartão, as mesmas dos banners (o que cada uma significa está em src/lib/highlight.ts). */
 const LOOKS = {
   normal: {
     card: "border-zinc-200 bg-white",
@@ -56,6 +56,7 @@ const LOOKS = {
     price: "text-zinc-900",
     coupon: "text-emerald-700",
     store: "text-zinc-500",
+    cta: CTA_CLASS,
   },
   queima: {
     card: "border-zinc-800 bg-zinc-950",
@@ -65,6 +66,7 @@ const LOOKS = {
     price: "text-destaque",
     coupon: "text-emerald-300",
     store: "text-zinc-400",
+    cta: "bg-destaque text-zinc-900 shadow-sm hover:brightness-95",
   },
   prazo: {
     card: "border-purple-900 bg-purple-800",
@@ -74,6 +76,27 @@ const LOOKS = {
     price: "text-white",
     coupon: "text-white",
     store: "text-purple-200",
+    cta: "bg-destaque text-zinc-900 shadow-sm hover:brightness-95",
+  },
+  super: {
+    card: "border-marca-escuro bg-marca-escuro",
+    title: "text-white",
+    titleHover: "group-hover:text-destaque",
+    old: "text-red-100",
+    price: "text-white",
+    coupon: "text-white",
+    store: "text-red-100",
+    cta: "bg-destaque text-zinc-900 shadow-sm hover:brightness-95",
+  },
+  economia: {
+    card: "border-amber-400 bg-destaque",
+    title: "text-zinc-900",
+    titleHover: "group-hover:text-marca-escuro",
+    old: "text-zinc-700",
+    price: "text-zinc-900",
+    coupon: "text-zinc-900",
+    store: "text-zinc-700",
+    cta: "bg-marca text-white shadow-sm hover:bg-marca-escuro",
   },
 };
 
@@ -130,7 +153,7 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
         </div>
         <StoreButton
           offer={offer}
-          className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${CTA_CLASS}`}
+          className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold ${look.cta}`}
         />
         <p className={`truncate text-center text-[11px] ${look.store}`}>{soldAt(offer)}</p>
       </div>
