@@ -58,6 +58,12 @@ def listen(model: WhisperModel, audio: np.ndarray, rate: int) -> list[tuple[str,
     return [(w, word.start, word.end) for s in segments for word in s.words for w in words(word.word)]
 
 
+def alike(said: list[str], heard: list[str]) -> bool:
+    """Compara letra a letra: a transcrição junta e separa palavras ("sem fio nenhum" vira "sem filme um")."""
+    a, b = ("".join(w for w in line if w not in SILENT_WORDS) for line in (said, heard))
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= MIN_MATCH
+
+
 def align(lines: list[dict], heard: list[tuple[str, float, float]]) -> list[dict]:
     """Começo de cada fala e do preço dela. Levanta ValueError se o que se ouve não é o roteiro."""
     script: list[str] = []
@@ -75,7 +81,9 @@ def align(lines: list[dict], heard: list[tuple[str, float, float]]) -> list[dict
     times = []
     for start, price_at, price_end, end, line in marks:
         found = [i for i in range(start, end) if i in where]
-        if len(found) < MIN_MATCH * (end - start) - 1:
+        after = max((h for i, h in where.items() if i < start), default=-1) + 1
+        until = min((h for i, h in where.items() if i >= end), default=len(heard))
+        if not found or (len(found) < MIN_MATCH * (end - start) - 1 and not alike(script[start:end], [w for w, *_ in heard[after:until]])):
             raise ValueError(f'a voz não disse direito "{line["text"]}"')
         entry = {"start": heard[where[found[0]]][1], "price": None}
         if line["price"]:
