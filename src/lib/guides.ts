@@ -14,7 +14,7 @@ export interface Guide {
   answer: string;
   sections: { title: string; text?: string[]; list?: string[] }[];
   sources?: { label: string; url: string }[];
-  /** Categoria relacionada, que também mostra o guia. */
+  /** Categoria relacionada, com link no fim do guia. */
   category?: string;
   /** Ofertas do site mostradas no guia. */
   offers?: {

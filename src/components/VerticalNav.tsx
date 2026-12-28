@@ -1,13 +1,13 @@
 "use client";
 
-import { Factory, Flame, Ticket, Truck } from "lucide-react";
+import { BookOpen, Factory, Flame, Ticket, Truck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CategoryIcon } from "./CategoryIcon";
 
-type Item = { href: string; label: string; slug?: string; icon?: "flame" | "ticket" | "truck" | "factory" };
+type Item = { href: string; label: string; slug?: string; icon?: "flame" | "ticket" | "truck" | "factory" | "book" };
 
-const FIXED = { flame: Flame, ticket: Ticket, truck: Truck, factory: Factory };
+const FIXED = { flame: Flame, ticket: Ticket, truck: Truck, factory: Factory, book: BookOpen };
 
 /** Fileira de "verticais" com ícone redondo, como as abas de produtos de um site de viagens. */
 export function VerticalNav({ items }: { items: Item[] }) {
@@ -26,7 +26,7 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
             key={it.href}
             href={it.href}
             aria-current={active ? "page" : undefined}
-            className="group flex w-20 shrink-0 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white/90 hover:text-white"
+            className="group flex w-20 shrink-0 xl:w-19 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white/90 hover:text-white"
           >
             <span
               className={`flex h-11 w-11 items-center justify-center rounded-full transition ${

@@ -9,6 +9,7 @@ import { articleData, breadcrumbData } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 export function generateStaticParams() {
@@ -25,7 +26,12 @@ export async function generateMetadata({ params }: PageProps<"/guias/[slug]">): 
 const MIN_OFFERS = 3;
 
 async function GuideOffers({ filter }: { filter: NonNullable<Guide["offers"]> }) {
-  const offers = await listForGuide(filter);
+  // Só na visita: no build, estas buscas por texto passavam do tempo limite do banco e impediam a publicação.
+  await connection();
+  const offers = await listForGuide(filter).catch((err: Error) => {
+    console.error("Ofertas do guia não carregaram:", err.message);
+    return [];
+  });
   if (offers.length < MIN_OFFERS) return null;
   return (
     <div className="mt-10">
