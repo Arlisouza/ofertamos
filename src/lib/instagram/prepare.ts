@@ -19,14 +19,15 @@ const REPEAT_DAYS = 30;
 const MIN_PRICE = 10;
 const MAX_PRICE = 400;
 
-/** Semana aprovada pelo Arli em 27/12/2026. Quinta sai em carrossel até o reel automático existir. */
+/** Semana aprovada pelo Arli em 27/12/2026. */
 function feedTemplate(day: string): Template {
   switch (weekday(day)) {
     case 1:
       return "achado";
     case 2:
-    case 4:
       return "lista";
+    case 4:
+      return "reel";
     case 3:
       return "dica";
     case 5:
@@ -89,7 +90,7 @@ async function best(idea: Idea, used: Set<string>, opts: { blaze?: boolean; made
     .sort((a, b) => a.rank - b.rank);
   if (!top) return null;
   // Em fundo branco, a foto um pouco menor evita que a bolinha corte o produto.
-  return { idea, offer: { ...top.offer, headline: idea.headline, zoom: top.photo.white ? 0.88 : 1, x: 50, y: 50 } };
+  return { idea, offer: { ...top.offer, headline: idea.headline, say: idea.say, zoom: top.photo.white ? 0.88 : 1, x: 50, y: 50 } };
 }
 
 /** Percorre as ideias em grupos até juntar `count` ofertas, uma por ideia. */
@@ -102,7 +103,7 @@ async function pick(ideas: Idea[], count: number, used: Set<string>, opts: { bla
   return found.slice(0, count);
 }
 
-type Draft = Pick<NewPost, "template" | "headline" | "caption" | "offers">;
+type Draft = Pick<NewPost, "template" | "headline" | "caption" | "offers" | "narration">;
 
 /** Monta um post para a vaga. `seed` muda quando a pessoa pede para trocar a oferta. */
 async function compose(template: Template, day: string, when: Date, used: Used, seed: string): Promise<Draft | null> {
@@ -115,14 +116,21 @@ async function compose(template: Template, day: string, when: Date, used: Used, 
     }
     case "cupons":
       return { template, headline: "Cupom antes\ndo carrinho", caption: couponsCaption(), offers: [] };
+    case "reel":
     case "lista": {
-      const size = weekday(day) === 4 ? 3 : 4;
+      const size = template === "reel" ? 3 : 4;
       for (const theme of shuffle(Object.keys(THEMES) as ThemeId[], seed)) {
         const picks = await pick(ideas.filter((i) => i.theme === theme), size, used.offers);
         if (picks.length < 3) continue;
         const offers = picks.map((p) => p.offer);
         const cap = roundCap(offers.map((o) => o.price));
-        return { template, headline: `${THEMES[theme].cover}\naté R$ ${cap}`, caption: listCaption(theme, offers, cap, when), offers };
+        return {
+          template,
+          headline: `${THEMES[theme].cover}\naté R$ ${cap}`,
+          caption: listCaption(theme, offers, cap, when),
+          offers,
+          narration: template === "reel" ? THEMES[theme].say : null,
+        };
       }
       return null;
     }
@@ -191,5 +199,5 @@ export async function recompose(post: InstagramPost): Promise<Partial<InstagramP
   const used = usedIn(await listPosts(dayOf(at(post.day, "12:00"), -REPEAT_DAYS)), post.day);
   const when = new Date(post.scheduled_at);
   const draft = await composeOrDeal(post.template, post.day, when, used, `${post.id}-${rejected.length}`);
-  return draft && { ...draft, caption: post.slot === "feed" ? draft.caption : "", rejected };
+  return draft && { narration: null, ...draft, caption: post.slot === "feed" ? draft.caption : "", rejected };
 }

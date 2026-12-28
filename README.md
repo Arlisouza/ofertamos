@@ -82,13 +82,17 @@ dia da semana (`src/lib/instagram/prepare.ts`).
 - **Frases:** `src/lib/instagram/ideas.ts` tem as ideias escritas à mão. Só entram ofertas da Shopee que
   combinam com uma ideia, com foto sem texto do vendedor. Para variar mais, acrescente ideias ali.
 - **Artes:** `src/lib/instagram/art.tsx`, em JPEG, servidas em `/api/instagram/arte/:id/:pagina`.
+- **Reel com voz (quinta):** o site escreve o roteiro com as falas de `ideas.ts`, e o workflow "Gerar reels"
+  (pasta `reels/`) grava a locutora, confere por transcrição se os preços foram ditos certos e monta o vídeo. Ele
+  aparece no painel para aprovação algumas horas depois; para adiantar, use "Run workflow" no GitHub. Os vídeos
+  ficam no Supabase Storage. A voz é sintética, feita com o Qwen3-TTS (licença Apache 2.0).
 - **Preço:** é conferido de novo na hora de publicar. Se mudou ou a oferta saiu do ar, o post volta para aprovação.
 - **Link do perfil:** `/instagram` mostra os produtos dos posts publicados. Os cliques dali aparecem no painel.
 - **Aviso:** link de afiliado é publicidade (Conar), por isso a legenda precisa começar com "Publicidade".
 
 Para ligar:
 
-1. Rode `supabase/migrations/0009_instagram.sql` no SQL Editor do Supabase.
+1. Rode `supabase/migrations/0009_instagram.sql` e `0010_reels.sql` no SQL Editor do Supabase.
 2. Crie um app em developers.facebook.com com a API do Instagram (login do Instagram), cadastre a URI
    `https://ofertamos.com.br/admin/instagram/callback` e coloque `INSTAGRAM_APP_ID` e `INSTAGRAM_APP_SECRET` no
    Cloud Run. O perfil precisa ser profissional.
