@@ -107,8 +107,8 @@ Para ligar:
    e estar no mesmo portfólio.
 3. No painel, toque em "Conectar o @ofertamos". O prazo do acesso é o escolhido na configuração; o painel avisa se vencer.
 4. No Google Cloud Scheduler, crie uma tarefa a cada 10 minutos (`*/10 * * * *`) com POST para
-   `/api/instagram/rotina` no endereço `run.app` do Cloud Run, cabeçalho `Authorization: Bearer` + `CRON_SECRET` e
-   prazo de 5 minutos. O agendamento do GitHub atrasa horas, por isso não serve aqui.
+   `/api/instagram/rotina` no endereço `run.app` do Cloud Run, token OIDC da conta de serviço e público-alvo iguais a
+   `_CRON_SERVICE_ACCOUNT` e `_CRON_AUDIENCE` do `cloudbuild.yaml`, e prazo de 5 minutos. O agendamento do GitHub atrasa horas, por isso não serve aqui.
 
 ## Banners e destaques
 

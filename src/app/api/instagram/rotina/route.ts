@@ -1,5 +1,5 @@
 import { revalidateTag } from "next/cache";
-import { isCronAuthorized } from "@/lib/cron-auth";
+import { isCronAuthorized, isSchedulerAuthorized } from "@/lib/cron-auth";
 import { dayOf } from "@/lib/instagram/dates";
 import { prepareDay } from "@/lib/instagram/prepare";
 import { publishDue } from "@/lib/instagram/publish";
@@ -12,10 +12,10 @@ const AHEAD = 3;
 
 /**
  * Rotina do Instagram: publica o que foi aprovado e está no horário, e prepara os próximos dias.
- * Chamada pelo Google Cloud Scheduler a cada 10 minutos, com Authorization: Bearer CRON_SECRET.
+ * Chamada pelo Google Cloud Scheduler a cada 10 minutos, com token OIDC da conta de serviço.
  */
 export async function POST(request: Request) {
-  if (!isCronAuthorized(request)) return new Response("Não autorizado", { status: 401 });
+  if (!isCronAuthorized(request) && !(await isSchedulerAuthorized(request))) return new Response("Não autorizado", { status: 401 });
   const published = await publishDue();
   if (Object.values(published).includes("publicado")) revalidateTag(INSTAGRAM_TAG, "max");
   let prepared = 0;

@@ -12,7 +12,7 @@ import type { InstagramPost } from "./types";
 export const COVER_MS = 1500;
 const OUTRO = "Tudo no ofertamos ponto com ponto br. Qual você levaria?";
 /** Aumente quando o visual ou a voz mudar, para refazer os vídeos ainda não publicados. */
-const VERSION = 1;
+const VERSION = 2;
 const PHOTO = 924;
 
 export interface Line {

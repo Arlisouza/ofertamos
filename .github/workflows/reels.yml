@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   # Mudou o gerador: monta o roteiro de exemplo e anexa o vídeo à execução.
   pull_request:
-    paths: ["reels/**", "assets/fontes/**", ".github/workflows/reels.yml"]
+    paths: ["reels/**", "assets/fontes/**", "public/marca/ofertamos-logo.svg", ".github/workflows/reels.yml"]
 
 permissions:
   contents: read

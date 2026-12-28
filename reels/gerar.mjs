@@ -3,6 +3,7 @@
  *
  *   SITE_URL=... CRON_SECRET=... node gerar.mjs      reels que estão na fila
  *   node gerar.mjs exemplo.json saida.mp4            um roteiro local, sem falar com o site
+ *   node gerar.mjs assinatura vertical saida.mp4     só o logotipo animado (ou "horizontal"), sem som
  */
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -10,7 +11,8 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { scenePage } from "./cena.mjs";
+import { fontFaces, scenePage } from "./cena.mjs";
+import { logoPlayer, logoScene } from "./logo.mjs";
 
 const FPS = 30;
 /** Sobra depois da última palavra, para dar tempo de ler o endereço. */
@@ -35,9 +37,8 @@ async function recordVoice(job, dir) {
   return JSON.parse(await readFile(join(dir, "tempos.json"), "utf8"));
 }
 
-async function film(job, { lines, seconds }, dir) {
-  const total = seconds + TAIL;
-  const html = await scenePage(job, lines, total);
+/** Fotografa cada quadro de uma página que tem `render(t)`. */
+async function film(html, total, dir, size = { width: 1080, height: 1920 }) {
   const path = process.env.CHROME_PATH;
   const browser = await chromium.launch(path ? { executablePath: path } : { channel: "chrome" });
   await mkdir(join(dir, "quadros"));
@@ -45,7 +46,7 @@ async function film(job, { lines, seconds }, dir) {
     const frames = Math.round(total * FPS);
     let next = 0;
     const worker = async () => {
-      const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+      const page = await browser.newPage({ viewport: size });
       page.on("pageerror", (err) => console.error("Erro na cena:", err.message));
       await page.setContent(html, { waitUntil: "load" });
       while (next < frames) {
@@ -60,17 +61,17 @@ async function film(job, { lines, seconds }, dir) {
   }
 }
 
-async function encode(dir, file) {
+async function encode(dir, file, voice = true) {
   const code = await run("ffmpeg", [
     "-v", "error", "-y",
     "-framerate", String(FPS), "-i", join(dir, "quadros", "%04d.jpg"),
-    "-i", join(dir, "voz.wav"),
+    ...(voice ? ["-i", join(dir, "voz.wav")] : []),
     // As telas saem em JPEG (faixa completa, bt601); o vídeo em HD é bt709.
     "-vf", "scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
     "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-    "-af", `loudnorm=I=-16:TP=-1.5,apad=pad_dur=${TAIL}`, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
-    "-shortest", "-movflags", "+faststart", file,
+    ...(voice ? ["-af", `loudnorm=I=-16:TP=-1.5,apad=pad_dur=${TAIL}`, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-shortest"] : []),
+    "-movflags", "+faststart", file,
   ]);
   if (code !== 0) throw new Error(`O ffmpeg falhou (código ${code}).`);
 }
@@ -81,9 +82,25 @@ async function make(job, file) {
   try {
     const voice = await recordVoice(job, dir);
     if (voice.error) return voice.error;
-    await film(job, voice, dir);
+    const total = voice.seconds + TAIL;
+    await film(await scenePage(job, voice.lines, total), total, dir);
     await encode(dir, file);
     return null;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** O logotipo animado sozinho, para fechar vídeos feitos fora daqui. */
+async function signature(shape, file) {
+  const size = shape === "horizontal" ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 };
+  const dir = await mkdtemp(join(tmpdir(), "assinatura-"));
+  try {
+    const html = `<!doctype html><meta charset="utf-8"><style>${await fontFaces()}
+* { margin: 0 } body { overflow: hidden; font-family: R; background: #ffcb04 } section { position: absolute; inset: 0; overflow: hidden }</style>
+${await logoScene(size)}<script>window.render = (${logoPlayer})(document.getElementById("end"))</script>`;
+    await film(html, 4, dir, size);
+    await encode(dir, file, false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -115,8 +132,10 @@ async function queue() {
   }
 }
 
-const [script, output] = process.argv.slice(2);
-if (script) {
+const [script, output, file] = process.argv.slice(2);
+if (script === "assinatura") {
+  await signature(output, file);
+} else if (script) {
   const error = await make(JSON.parse(await readFile(script, "utf8")), output);
   if (error) throw new Error(error);
 } else {
