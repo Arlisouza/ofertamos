@@ -1,12 +1,15 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { discountPercent, formatPrice } from "@/lib/format";
 import { thumb } from "@/lib/image";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import type { StoryOffer } from "@/lib/types";
 import { StoreButton } from "./StoreButton";
+
+/** Tempo sem nenhuma resposta do vídeo para passar ao próximo produto. */
+const NO_ANSWER_MS = 10_000;
 
 /**
  * Linha de stories com vídeos de produtos (Arli, 27/12/2026).
@@ -231,6 +234,16 @@ function Player({
       el.removeAttribute("src");
       el.load();
     };
+  }, [offer.video_url, offline]);
+
+  // Endereço que nunca responde não dá erro: sem isto, o story ficaria parado na foto.
+  const giveUp = useEffectEvent(() => {
+    if (video.current?.readyState === 0 && navigator.onLine) onBroken();
+  });
+  useEffect(() => {
+    if (offline) return;
+    const timer = setTimeout(giveUp, NO_ANSWER_MS);
+    return () => clearTimeout(timer);
   }, [offer.video_url, offline]);
 
   return (

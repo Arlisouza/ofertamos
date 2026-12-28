@@ -12,6 +12,9 @@ export const OFFERS_TAG = "offers";
 /** Todo anúncio precisa ter foto (Arli, 27/12/2026). O filtro também descarta nulo e vazio. */
 const HAS_PHOTO = "http%";
 
+/** Só arquivo .mp4 toca no site. O AliExpress também manda endereços internos, que não abrem. */
+const PLAYABLE_VIDEO = "%.mp4%";
+
 /**
  * A página inicial faz dezenas de buscas. Todas de uma vez, elas travavam o banco e passavam do tempo limite,
  * o que derrubou a publicação do site em 28/12/2026.
@@ -71,7 +74,7 @@ export async function listOffers(query: OfferQuery = {}): Promise<Offer[]> {
   if (query.category) q = q.eq("category_slug", query.category);
   if (query.featured) q = q.eq("featured", true);
   if (query.withCoupon) q = q.not("coupon_code", "is", null);
-  if (query.withVideo) q = q.not("video_url", "is", null);
+  if (query.withVideo) q = q.like("video_url", PLAYABLE_VIDEO);
   if (query.campaign) q = q.eq("campaign", query.campaign);
   if (query.inBrazil) q = q.eq("ships_from_brazil", true);
   if (query.madeInBrazil) q = q.eq("made_in_brazil", true);
@@ -485,11 +488,14 @@ export async function upsertOffers(offers: OfferInput[]): Promise<number> {
     updated_at: now,
   }));
   let saved = 0;
-  for (let i = 0; i < rows.length; i += 500) {
-    const chunk = rows.slice(i, i + 500);
-    const { error } = await db.from("offers").upsert(chunk, { onConflict: "source,external_id" });
-    if (error) throw new Error(`Erro ao gravar ofertas: ${error.message}`);
-    saved += chunk.length;
+  // Num mesmo envio, a linha sem o campo gravaria nulo por cima do vídeo guardado; por isso vão separadas.
+  for (const group of [rows.filter((r) => "video_url" in r), rows.filter((r) => !("video_url" in r))]) {
+    for (let i = 0; i < group.length; i += 500) {
+      const chunk = group.slice(i, i + 500);
+      const { error } = await db.from("offers").upsert(chunk, { onConflict: "source,external_id" });
+      if (error) throw new Error(`Erro ao gravar ofertas: ${error.message}`);
+      saved += chunk.length;
+    }
   }
   return saved;
 }
