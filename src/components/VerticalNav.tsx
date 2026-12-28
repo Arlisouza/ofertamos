@@ -20,6 +20,8 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
     <nav aria-label="Seções do site" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden">
       {items.map((it) => {
         const active = it.href === "/" ? path === "/" : path.startsWith(it.href);
+        // Verde e amarelo para dar destaque (Arli, 27/12/2026).
+        const brazil = it.icon === "factory";
         const Icon = it.icon ? FIXED[it.icon] : null;
         return (
           <Link
@@ -30,12 +32,16 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
           >
             <span
               className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
-                active ? "bg-white text-marca shadow" : "bg-white/15 text-white group-hover:bg-white/25"
+                brazil
+                  ? `bg-green-700 text-yellow-300 shadow ring-2 group-hover:bg-green-600 ${active ? "ring-white" : "ring-yellow-300"}`
+                  : active
+                    ? "bg-white text-marca shadow"
+                    : "bg-white/15 text-white group-hover:bg-white/25"
               }`}
             >
               {Icon ? <Icon className="h-5 w-5" aria-hidden /> : <CategoryIcon slug={it.slug ?? ""} className="h-5 w-5" />}
             </span>
-            <span className={`leading-tight ${active ? "font-bold text-white" : ""}`}>{it.label}</span>
+            <span className={`leading-tight ${brazil ? "font-bold text-yellow-300" : active ? "font-bold text-white" : ""}`}>{it.label}</span>
           </Link>
         );
       })}
