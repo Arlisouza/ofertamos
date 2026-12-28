@@ -26,6 +26,7 @@ export async function POST(request: Request) {
   };
   const results = await syncAll(slice, params.get("source") ?? undefined);
   revalidateTag(OFFERS_TAG, "max");
+  // 502 faz o workflow do GitHub ficar vermelho; com 207 a falha passava por sucesso.
   const failed = results.some((r) => r.status === "error");
-  return Response.json({ results }, { status: failed ? 207 : 200 });
+  return Response.json({ results }, { status: failed ? 502 : 200 });
 }

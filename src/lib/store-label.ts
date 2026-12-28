@@ -3,8 +3,8 @@ import type { CardOffer, Offer } from "./types";
 
 /** Chamadas do botão de compra (Arli, 17/12/2026). A loja aparece em texto pequeno no cartão. */
 const CTA_LABELS = ["Aproveite agora", "Quero essa oferta", "Garantir o meu"];
-/** Só para produto que mostra desconto. */
-const DISCOUNT_LABELS = [...CTA_LABELS, "Pegar desconto", "Comprar com desconto"];
+/** Só para produto que mostra desconto. Curtas, para caberem em uma linha no celular. */
+const DISCOUNT_LABELS = [...CTA_LABELS, "Pegar desconto", "Quero o desconto"];
 
 /** Escolhe sempre a mesma chamada para a mesma oferta (servidor e navegador mostram igual). */
 export function ctaLabel(key: string, discounted: boolean): string {
@@ -15,7 +15,7 @@ export function ctaLabel(key: string, discounted: boolean): string {
 }
 
 /** Botão verde de compra. */
-export const CTA_CLASS = "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm";
+export const CTA_CLASS = "bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm transition active:scale-[0.97] motion-reduce:active:scale-100";
 
 /** Texto do botão de saída. Amazon e Mercado Livre exigem deixar claro para qual loja vai. */
 export function storeButtonLabel(offer: Pick<CardOffer, "id" | "external_id" | "source" | "store_name" | "price" | "old_price">): string {

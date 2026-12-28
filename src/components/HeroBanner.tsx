@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { discountPercent, formatPrice } from "@/lib/format";
 import { soldAt } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
@@ -32,7 +32,7 @@ const TONES = {
 
 const TILES = 3;
 
-function Tiles({ offers, load }: { offers: CardOffer[]; load: boolean }) {
+function Tiles({ offers, load, priority }: { offers: CardOffer[]; load: boolean; priority: boolean }) {
   const [broken, setBroken] = useState<string[]>([]);
   const shown = offers.filter((o) => !broken.includes(o.id!)).slice(0, TILES);
   return (
@@ -50,6 +50,7 @@ function Tiles({ offers, load }: { offers: CardOffer[]; load: boolean }) {
                 {load ? (
                   <OfferImage
                     offer={o}
+                    priority={priority && k === 0}
                     className="h-full w-full rounded-lg"
                     onBroken={() => setBroken((b) => (b.includes(o.id!) ? b : [...b, o.id!]))}
                   />
@@ -76,7 +77,7 @@ function Tiles({ offers, load }: { offers: CardOffer[]; load: boolean }) {
   );
 }
 
-function SlideView({ slide: s, active, load }: { slide: Slide; active: boolean; load: boolean }) {
+function SlideView({ slide: s, active, load, priority }: { slide: Slide; active: boolean; load: boolean; priority: boolean }) {
   const tone = TONES[s.tone];
   const offers = s.offers ?? [];
   return (
@@ -113,7 +114,7 @@ function SlideView({ slide: s, active, load }: { slide: Slide; active: boolean; 
             {s.cta}
           </Link>
         </div>
-        {offers.length ? <Tiles offers={offers} load={load} /> : null}
+        {offers.length ? <Tiles offers={offers} load={load} priority={priority} /> : null}
       </div>
     </div>
   );
@@ -125,36 +126,51 @@ export function HeroBanner({ slides }: { slides: Slide[] }) {
   /** Até qual banner as fotos já foram pedidas: o atual e o próximo, para não baixar todas de uma vez. */
   const [seen, setSeen] = useState<number[]>([0]);
   const [paused, setPaused] = useState(false);
+  /** Quem mexeu no banner manda: ele para de trocar sozinho. */
+  const [touched, setTouched] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const n = slides.length;
 
   const show = (k: number) => {
     const to = (k + n) % n;
+    setTouched(true);
     setI(to);
     setSeen((v) => (v.includes(to) ? v : [...v, to]));
   };
 
   useEffect(() => {
-    if (paused || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || touched || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setTimeout(() => {
       const to = (i + 1) % n;
       setI(to);
       setSeen((v) => (v.includes(to) ? v : [...v, to]));
     }, 6000);
     return () => clearTimeout(t);
-  }, [paused, n, i]);
+  }, [paused, touched, n, i]);
 
   const btn =
     "absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-zinc-800 shadow hover:bg-white md:flex";
 
   return (
     <section
-      className="relative"
+      className="relative touch-pan-y"
       aria-roledescription="carrossel"
       aria-label="Destaques"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
+      onTouchStart={(e) => {
+        touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }}
+      onTouchEnd={(e) => {
+        const from = touchStart.current;
+        touchStart.current = null;
+        if (!from || n < 2) return;
+        const dx = e.changedTouches[0].clientX - from.x;
+        const dy = e.changedTouches[0].clientY - from.y;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) show(dx < 0 ? i + 1 : i - 1);
+      }}
     >
       {/* Todos na mesma célula: a altura é a do maior e a página não pula na troca. */}
       <div className="grid">
@@ -163,6 +179,7 @@ export function HeroBanner({ slides }: { slides: Slide[] }) {
             key={s.href + k}
             slide={s}
             active={k === i}
+            priority={k === 0}
             load={seen.includes(k) || k === (i + 1) % n}
           />
         ))}
@@ -175,7 +192,7 @@ export function HeroBanner({ slides }: { slides: Slide[] }) {
           <button type="button" className={`${btn} right-3`} aria-label="Próximo banner" onClick={() => show(i + 1)}>
             <ChevronRight className="h-5 w-5" aria-hidden />
           </button>
-          <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5 md:bottom-13">
+          <div className="absolute bottom-0.5 left-1/2 flex -translate-x-1/2 md:bottom-11">
             {slides.map((sl, k) => (
               <button
                 key={sl.href + k}
@@ -183,8 +200,10 @@ export function HeroBanner({ slides }: { slides: Slide[] }) {
                 aria-label={`Banner ${k + 1}`}
                 aria-current={k === i}
                 onClick={() => show(k)}
-                className={`h-2 rounded-full ring-1 ring-black/10 transition-all ${k === i ? "w-6 bg-white" : "w-2 bg-white/50"}`}
-              />
+                className="flex h-6 min-w-6 items-center justify-center"
+              >
+                <span className={`h-2 rounded-full ring-1 ring-black/10 transition-all ${k === i ? "w-6 bg-white" : "w-2 bg-white/50"}`} />
+              </button>
             ))}
           </div>
         </>

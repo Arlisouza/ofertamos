@@ -66,6 +66,9 @@ async function shopeeRequestOnce<T>(query: string): Promise<T> {
   return json.data as T;
 }
 
+/** O próprio título diz que é cópia: fica fora, para não divulgar falsificação. */
+const COPY_TITLE = /r[ée]plica|primeira linha|(?<!\d)1 ?: ?1(?!\d)/i;
+
 /** Máximo de produtos por página aceito pela API. */
 const PAGE_SIZE = 50;
 
@@ -112,7 +115,7 @@ async function queryProducts(
   const offers: OfferInput[] = [];
   for (const n of data.productOfferV2.nodes) {
     const price = parsePrice(n.priceMin);
-    if (!price || !n.offerLink) continue;
+    if (!price || !n.offerLink || COPY_TITLE.test(n.productName)) continue;
     const rate = n.priceDiscountRate ?? 0;
     if (rate < minDiscount) continue;
     const oldPrice = rate > 0 && rate < 100 ? Math.round((price / (1 - rate / 100)) * 100) / 100 : null;

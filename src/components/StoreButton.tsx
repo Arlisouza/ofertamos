@@ -1,7 +1,20 @@
 "use client";
 
-import { storeButtonLabel } from "@/lib/store-label";
+import { sendGAEvent } from "@next/third-parties/google";
+import { SITE } from "@/lib/site";
+import { soldAt, storeButtonLabel } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
+
+/** Conta a ida à loja, sem nunca impedir a saída. */
+export function countStoreClick(offer: Pick<CardOffer, "id" | "source">) {
+  try {
+    // O Analytics conta todas, inclusive as da busca ao vivo, que não estão no banco.
+    if (SITE.gaId) sendGAEvent("event", "clique_loja", { loja: offer.source, pagina: location.pathname });
+    if (offer.id) navigator.sendBeacon(`/api/clique/${offer.id}`);
+  } catch {
+    // contar o clique nunca pode impedir a ida à loja
+  }
+}
 
 /**
  * Botão que leva direto ao link de afiliado da loja (o destino fica visível ao passar o mouse)
@@ -11,25 +24,21 @@ export function StoreButton({
   offer,
   className,
 }: {
-  offer: Pick<CardOffer, "id" | "external_id" | "source" | "store_name" | "price" | "old_price" | "affiliate_url">;
+  offer: Pick<CardOffer, "id" | "title" | "external_id" | "source" | "store_name" | "price" | "old_price" | "affiliate_url">;
   className?: string;
 }) {
+  const label = storeButtonLabel(offer);
   return (
     <a
+      // Sem isto, o leitor de tela lê dezenas de "Aproveite agora" iguais.
+      aria-label={`${label}: ${offer.title}. ${soldAt(offer)}, abre em outra aba`}
       href={offer.affiliate_url}
       target="_blank"
       rel="sponsored nofollow noopener"
-      onClick={() => {
-        if (!offer.id) return;
-        try {
-          navigator.sendBeacon(`/api/clique/${offer.id}`);
-        } catch {
-          // contar o clique nunca pode impedir a ida à loja
-        }
-      }}
+      onClick={() => countStoreClick(offer)}
       className={className}
     >
-      {storeButtonLabel(offer)}
+      {label}
     </a>
   );
 }
