@@ -10,29 +10,39 @@ const RED = "#e61d24";
 const YELLOW = "#ffcb04";
 const BLACK = "#17120f";
 
-/** `width` e `height` da tela; `line` é a frase embaixo do endereço do perfil. */
-export async function logoScene({ width, height, line = "" }) {
+/**
+ * Rodapé dos posts de feed (src/lib/instagram/art.tsx): site à esquerda, perfil à direita, na cor do texto.
+ * No vídeo em pé ele sobe e recua da direita, porque o Instagram cobre essas beiradas com a legenda e os botões.
+ */
+export function footer(color, small = "", tall = true) {
+  const place = tall ? "left:72px;right:120px;top:1452px" : "left:72px;right:72px;bottom:56px";
+  return `<footer style="position:absolute;${place};display:flex;justify-content:space-between;align-items:center;color:${color};line-height:1.3">
+    <div><div style="font-size:38px;font-weight:900">ofertamos.com.br</div>${small && `<div style="font-size:27px;font-weight:500">${small}</div>`}</div>
+    <div style="font-size:40px;font-weight:900">@ofertamos</div>
+  </footer>`;
+}
+
+/** `width` e `height` são as medidas da tela. */
+export async function logoScene({ width, height }) {
   const svg = await readFile(new URL("../public/marca/ofertamos-logo.svg", import.meta.url), "utf8");
-  const glyphs = svg.match(/<defs>[\s\S]*?<\/defs>/)[0];
+  const [defs, body] = [svg.match(/<defs>[\s\S]*?<\/defs>/)[0], svg.slice(svg.indexOf("</defs>"))];
   // Na ordem do arquivo: a barra, as duas bolinhas e as letras de "Ofertamos", da última para a primeira.
-  const [, , , ...letters] = svg.slice(svg.indexOf("</defs>")).match(/<path[^>]*\/>/g);
-  const domain = svg.slice(svg.indexOf("</defs>")).match(/<g [\s\S]*<\/g>/)[0];
+  const letters = body.match(/<path[^>]*\/>/g).slice(3).reverse();
   if (letters.length !== 9) throw new Error("O logotipo mudou: confira a ordem das letras em logo.mjs.");
+  const domain = body.match(/<g [\s\S]*<\/g>/)[0];
   const scale = Math.min((width * 0.86) / 680, (height * 0.42) / 148);
-  const y = height * (height > width ? 0.43 : 0.42);
+  const y = height * (height > width ? 0.42 : 0.46);
   return `<section id="end" data-scale="${scale}" data-x="${width / 2}" data-y="${y}">
   <style>
-    #end { background: ${YELLOW}; color: ${BLACK} }
+    #end { background: ${YELLOW} }
     #end .paper { position: absolute; inset: 0; background: #fff }
-    #end svg { position: absolute; left: 0; top: 0 }
-    #end p { position: absolute; left: 0; right: 0; top: ${y + 148 * scale * 0.5 + 60}px; text-align: center; font-size: 54px; line-height: 1.35; font-weight: 700 }
-    #end p b { display: block; font-weight: 900; font-size: 62px }
+    #end svg.logo-tela { position: absolute; left: 0; top: 0 }
   </style>
   <div class="paper"></div>
-  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}">${glyphs}
+  <svg class="logo-tela" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}">${defs}
     <clipPath id="domain"><rect x="560" y="336" width="220" height="50"/></clipPath>
     <g class="logo">
-      ${letters.reverse().map((path) => `<g class="letter">${path}</g>`).join("")}
+      ${letters.map((path) => `<g class="letter">${path}</g>`).join("")}
       <g clip-path="url(#domain)"><g class="domain">${domain}</g></g>
       <g class="mark">
         <line x1="85.14" y1="329.73" stroke="${YELLOW}" stroke-width="16.41" stroke-linecap="round"/>
@@ -40,7 +50,7 @@ export async function logoScene({ width, height, line = "" }) {
       </g>
     </g>
   </svg>
-  <p><b>@ofertamos</b><span>${line}</span></p>
+  ${footer(BLACK, "", height > width)}
 </section>`;
 }
 
@@ -86,7 +96,7 @@ export function logoPlayer(end) {
       e.setAttribute("transform", `translate(${cx - 60 * (1 - out(at))} ${foot}) scale(${Math.max(0.001, back(at))}) translate(${-cx} ${-foot})`);
     });
     q(".domain").setAttribute("transform", `translate(0 ${-50 * (1 - out((u - 1.6) / 0.45))})`);
-    const p = q("p");
+    const p = q("footer");
     p.style.opacity = clamp((u - 1.8) / 0.3);
     p.style.transform = `translateY(${40 * (1 - out((u - 1.8) / 0.5))}px)`;
   };
