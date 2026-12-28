@@ -145,9 +145,12 @@ export async function publishNowAction(id: string): Promise<ActionResult> {
     const post = await getPost(id);
     if (!post || post.status !== "aprovado") return MOVED;
     const moved = reschedule(post.caption, new Date());
-    if (!(await updatePost(id, ["aprovado"], moved))) return MOVED;
     // O Instagram leva minutos para preparar um vídeo, mais que o limite de 60 segundos do endereço do site.
-    if (post.template === "reel") return done("Sai na próxima rotina, em até 10 minutos.");
+    if (post.template === "reel") {
+      const note = "Vai sair em até 10 minutos, na próxima rotina.";
+      return (await updatePost(id, ["aprovado"], { ...moved, note })) ? done(note) : MOVED;
+    }
+    if (!(await updatePost(id, ["aprovado"], moved))) return MOVED;
     const outcome = await publishPost({ ...post, ...moved });
     updateTag(INSTAGRAM_TAG);
     switch (outcome) {
