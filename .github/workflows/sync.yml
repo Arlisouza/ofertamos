@@ -28,8 +28,8 @@ jobs:
               -H "Authorization: Bearer $CRON_SECRET" --max-time 300 || falhas=$((falhas + 1))
             echo
           }
-          chamar "source=shopee&parte=1&partes=2"
-          chamar "source=shopee&parte=2&partes=2"
+          # A Shopee recusa parte das chamadas ("System Error") e as repetições tomam tempo, por isso 4 partes.
+          for parte in 1 2 3 4; do chamar "source=shopee&parte=$parte&partes=4"; done
           for parte in 1 2 3; do chamar "source=aliexpress&parte=$parte&partes=3"; done
           chamar "source=aliexpress-precos"
           chamar "source=awin"
