@@ -69,6 +69,13 @@ export const SYNC_CONFIG = {
     /** E os demais, depois destes. */
     recheckOthersDays: 14,
   },
+  /** Loja oficial da Magalu na Shopee. */
+  shopeeMagalu: {
+    /** Páginas de 50 produtos lidas em cada rodada. */
+    pagesPerRound: 40,
+    rounds: 5,
+    budgetMs: 200_000,
+  },
   /** Lista diária da Shopee (seção "Fabricado no Brasil"). */
   shopeeFeed: {
     /** Tempo para buscar links de afiliado de produtos novos; os que faltarem ficam para a próxima vez. */

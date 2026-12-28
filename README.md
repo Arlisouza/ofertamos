@@ -13,7 +13,7 @@ Feito com Next.js 16 + Supabase (Postgres). Hospedagem: Google Cloud Run.
 | AliExpress | Automático, Affiliate API | De hora em hora |
 | Lojas da Awin | Automático, feeds de produtos | De hora em hora (a loja costuma atualizar o feed 1x por dia) |
 | Mercado Livre | Manual, pelo painel `/admin` | Quando você cadastrar |
-| Magalu | Manual, pelo painel `/admin` | Quando você cadastrar |
+| Magalu | Pela loja oficial dela na Shopee (API da Shopee). Pelo programa da própria Magalu, só manual, no painel `/admin` | De hora em hora |
 | Shein e Temu | Manual, pelo painel `/admin` | Quando você cadastrar |
 | Amazon | Manual pelo painel; automático depois de 10 vendas em 30 dias (Creators API, a implementar) | |
 
