@@ -51,6 +51,7 @@ jobs:
             rodada=$(($(date +%s) / 3600))
             loja categorias 1 # passa ofertas antigas para a categoria certa quando as regras mudam
             loja shopee 4 # a Shopee recusa parte das chamadas ("System Error") e as repetições tomam tempo
+            loja shopee-magalu 1 # loja oficial da Magalu dentro da Shopee
             loja aliexpress 3
             loja aliexpress-precos 1
             loja awin 1

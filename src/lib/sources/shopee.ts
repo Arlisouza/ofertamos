@@ -3,6 +3,7 @@ import { categorize } from "../catalog";
 import { parsePrice } from "../format";
 import type { Collected, OfferInput } from "../types";
 import { keywordsOf, SYNC_CONFIG, type SyncSlice } from "./config";
+import { magaluStoreName } from "./shopee-magalu";
 
 /**
  * Shopee Afiliados: Open API (GraphQL).
@@ -91,6 +92,24 @@ export async function searchShopee(
   );
 }
 
+/** Lojas oficiais (Shopee Mall) que têm este nome e estão no programa de afiliados. */
+export async function findShopeeOfficialShops(name: string): Promise<{ shopId: string; shopName: string }[]> {
+  const data = await shopeeRequest<{
+    shopOfferV2: { nodes: { shopId: number | string; shopName: string }[] };
+  }>(`{
+    shopOfferV2(keyword: ${JSON.stringify(name)}, shopType: [1], page: 1, limit: ${PAGE_SIZE}) {
+      nodes { shopId shopName }
+    }
+  }`);
+  return data.shopOfferV2.nodes.map((n) => ({ shopId: String(n.shopId), shopName: n.shopName }));
+}
+
+/** Uma página de produtos de uma loja da Shopee, dos mais vendidos para os menos. */
+export async function listShopeeShop(shopId: string, page: number): Promise<{ offers: OfferInput[]; more: boolean }> {
+  if (!/^\d+$/.test(shopId)) throw new Error(`Loja da Shopee inválida: ${shopId}`);
+  return queryProducts(`shopId: ${shopId}, sortType: 2, page: ${page}, limit: ${PAGE_SIZE}`, 0, 2);
+}
+
 /** Um produto pelo número, com o link de afiliado. null = fora do programa de afiliados ou fora do ar. */
 export async function findShopeeProduct(itemId: string): Promise<OfferInput | null> {
   if (!/^\d+$/.test(itemId)) return null;
@@ -126,7 +145,7 @@ async function queryProducts(
       price,
       old_price: oldPrice,
       image_url: n.imageUrl || null,
-      store_name: "Shopee",
+      store_name: magaluStoreName(n.shopName) ?? "Shopee",
       store_slug: "shopee",
       category_slug: categorize(n.productName),
       affiliate_url: n.offerLink,

@@ -43,6 +43,8 @@ export function storeButtonLabel(offer: Pick<CardOffer, "id" | "external_id" | "
  */
 export function soldAt(offer: Pick<Offer, "source" | "store_name">): string {
   if (offer.source === "awin") return `Vendido por ${offer.store_name}`;
+  // Ex.: "Magalu na Shopee". A compra é na Shopee, e isso tem de ficar claro.
+  if (offer.source === "shopee" && offer.store_name !== "Shopee") return `Vendido pela ${offer.store_name}`;
   const masculine = ["aliexpress", "mercadolivre", "magalu"].includes(offer.source);
   return `Vendido ${masculine ? "no" : "na"} ${offer.store_name}`;
 }

@@ -5,6 +5,7 @@ import { aliexpressConfigured, fetchAliExpressOffers, fetchAliExpressOrigin, fet
 import { awinConfigured, fetchAwinOffers } from "./sources/awin";
 import { SYNC_CONFIG, type SyncSlice } from "./sources/config";
 import { fetchShopeeOffers, findShopeeProduct, shopeeConfigured } from "./sources/shopee";
+import { fetchMagaluOffers } from "./sources/shopee-magalu";
 import { fetchShopeeFeed, shopeeFeedConfigured } from "./sources/shopee-feed";
 import type { Collected, OfferInput } from "./types";
 
@@ -164,17 +165,18 @@ export async function syncShopeeMadeInBrazil(): Promise<SyncResult> {
   const products = await fetchShopeeFeed();
   const freshSince = Date.now() - keepApiPriceHours * 3600_000;
 
-  const known = new Map<string, { affiliate_url: string; fresh: boolean }>();
+  const known = new Map<string, { affiliate_url: string; store_name: string; fresh: boolean }>();
   for (let i = 0; i < products.length; i += 100) {
     const { data, error } = await db
       .from("offers")
-      .select("external_id, affiliate_url, active, last_seen_at")
+      .select("external_id, affiliate_url, store_name, active, last_seen_at")
       .eq("source", "shopee")
       .in("external_id", products.slice(i, i + 100).map((p) => p.external_id));
     if (error) throw new Error(`Erro ao ler ofertas: ${error.message}`);
     for (const r of data ?? []) {
       known.set(r.external_id, {
         affiliate_url: r.affiliate_url,
+        store_name: r.store_name,
         fresh: r.active && Date.parse(r.last_seen_at) > freshSince,
       });
     }
@@ -183,7 +185,7 @@ export async function syncShopeeMadeInBrazil(): Promise<SyncResult> {
   // Produto já conhecido e sem leitura recente da API: a lista do dia renova o preço.
   const save: OfferInput[] = products.flatMap((p) => {
     const k = known.get(p.external_id);
-    return k && !k.fresh ? [{ ...p, affiliate_url: k.affiliate_url }] : [];
+    return k && !k.fresh ? [{ ...p, affiliate_url: k.affiliate_url, store_name: k.store_name }] : [];
   });
 
   let failures = 0;
@@ -301,7 +303,19 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       results.push({ source: "aliexpress-precos", status: "error", error: (err as Error).message });
     }
   }
-  // As três abaixo são demoradas, então só rodam quando pedidas pelo nome.
+  // As quatro abaixo são demoradas, então só rodam quando pedidas pelo nome.
+  if (only === "shopee-magalu") {
+    if (shopeeConfigured()) {
+      try {
+        const { offers, warning } = await fetchMagaluOffers(slice);
+        results.push({ source: "shopee-magalu", status: "ok", saved: await upsertOffers(offers), warning });
+      } catch (err) {
+        results.push({ source: "shopee-magalu", status: "error", error: (err as Error).message });
+      }
+    } else {
+      results.push({ source: "shopee-magalu", status: "skipped" });
+    }
+  }
   if (only === "shopee-fabricados") {
     if (shopeeConfigured() && shopeeFeedConfigured()) {
       try {
