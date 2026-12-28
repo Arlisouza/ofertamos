@@ -29,6 +29,10 @@ exigem destino claro, e Shopee, Magalu e Shein não permitem usar o logotipo. O 
 link de afiliado; o clique é contado em segundo plano (`/api/clique/<id>`). O endereço `/ir/<id>`
 também conta e redireciona, para usar em Telegram e WhatsApp.
 
+**Stories:** a linha abaixo dos banners mostra produtos com vídeo (coluna `video_url`). Hoje só a API do
+AliExpress traz vídeo; a da Shopee não informa. O vídeo toca direto do endereço que a loja fornece e só é
+baixado quando a pessoa abre o story. Com menos de 4 produtos com vídeo, a linha não aparece.
+
 ## Colocar no ar no Google Cloud (passo a passo)
 
 O site roda no **Cloud Run** (região São Paulo, `southamerica-east1`). A cada push na branch

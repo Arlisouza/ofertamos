@@ -58,7 +58,7 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
     const updated = batch.flatMap((r) => {
       const p = byId.get(String(r.external_id));
       if (!p) return [];
-      return [{ ...r, price: p.price, old_price: p.old_price, image_url: p.image_url ?? r.image_url, ...(p.coupon_code ? { coupon_code: p.coupon_code, expires_at: p.expires_at } : {}), last_seen_at: now, updated_at: now }];
+      return [{ ...r, price: p.price, old_price: p.old_price, image_url: p.image_url ?? r.image_url, video_url: p.video_url, ...(p.coupon_code ? { coupon_code: p.coupon_code, expires_at: p.expires_at } : {}), last_seen_at: now, updated_at: now }];
     });
     // Só desativa ausentes quando a API respondeu algo neste lote (evita apagar tudo num erro da API).
     if (prices.length > 0) gone.push(...batch.filter((r) => !byId.has(String(r.external_id))).map((r) => r.id as string));

@@ -4,10 +4,11 @@ import { HeroBanner, type Slide } from "@/components/HeroBanner";
 import { InfiniteOffers } from "@/components/InfiniteOffers";
 import { GridSkeleton, OfferRow, RowSkeleton } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
+import { Stories } from "@/components/Stories";
 import { TemuHighlight } from "@/components/TemuHighlight";
 import { bannerPicks, type BannerId } from "@/lib/banners";
 import { CATEGORIES } from "@/lib/catalog";
-import { feedPage, listBalanced, listTopDiscounts, toCard } from "@/lib/offers";
+import { feedPage, listBalanced, listStories, listTopDiscounts, toCard } from "@/lib/offers";
 import { SITE } from "@/lib/site";
 import type { Offer } from "@/lib/types";
 import { BadgeCheck, Flame, Percent, ShoppingBag, Ticket, Truck, Wallet } from "lucide-react";
@@ -164,6 +165,14 @@ function Categories() {
   );
 }
 
+/** Menos que isso, a linha de stories fica vazia demais e não aparece. */
+const MIN_STORIES = 4;
+
+async function ProductStories() {
+  const offers = await listStories();
+  return offers.length < MIN_STORIES ? null : <Stories offers={offers} />;
+}
+
 async function Featured() {
   const offers = await listBalanced({ limit: 12 });
   return <OfferRow label="Ofertas do dia" offers={offers.map(toCard)} />;
@@ -223,6 +232,9 @@ export default function Home() {
         <Banners />
       </Suspense>
       <Benefits />
+      <Suspense>
+        <ProductStories />
+      </Suspense>
       <div id="ofertas-do-dia" className="scroll-mt-4">
         <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
           <Suspense fallback={<RowSkeleton />}>
