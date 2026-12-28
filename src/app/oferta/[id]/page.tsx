@@ -3,6 +3,7 @@ import { getCategory } from "@/lib/catalog";
 import { discountPercent, formatDay, formatPrice } from "@/lib/format";
 import { getOffer, toCard } from "@/lib/offers";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
+import { HighlightTag } from "@/components/HighlightTag";
 import { StoreButton } from "@/components/StoreButton";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,6 +43,7 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
             {category.name}
           </Link>
         ) : null}
+        <HighlightTag offer={toCard(offer)} />
         <h1 className="text-2xl font-bold">{offer.title}</h1>
         {offer.old_price && discount ? (
           <div className="text-zinc-400">
