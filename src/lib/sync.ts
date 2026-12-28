@@ -45,6 +45,9 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
     .eq("source", "aliexpress")
     .eq("manual", true)
     .eq("active", true)
+    // Oferta cadastrada no painel pode ter um código interno no lugar do número do produto: a API não a acharia
+    // e ela sairia do ar por engano.
+    .filter("external_id", "match", "^[0-9]+$")
     .limit(5000);
   if (error) throw new Error(`Erro ao ler ofertas: ${error.message}`);
   const rows = data ?? [];
@@ -69,8 +72,9 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
       saved += updated.length;
     }
   }
+  // Deixa de ser manual: se a API voltar a trazer o produto, ele volta ao ar (só pausa feita no painel é definitiva).
   if (gone.length) {
-    const { error: offErr } = await db.from("offers").update({ active: false, updated_at: now }).in("id", gone);
+    const { error: offErr } = await db.from("offers").update({ active: false, manual: false, updated_at: now }).in("id", gone);
     if (offErr) throw new Error(`Erro ao desativar ofertas: ${offErr.message}`);
   }
   return { source: "aliexpress-precos", status: "ok", saved, deactivated: gone.length };
@@ -238,7 +242,9 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
     try {
       const { offers, warning } = await source.fetch(slice);
       const saved = await upsertOffers(offers);
-      await deactivateStale(source.name, SYNC_CONFIG.staleAfterHours);
+      // Só na última parte, com as outras já gravadas, e nunca depois de uma leitura que não trouxe nada:
+      // se a loja ficar dias fora do ar, a primeira parte a voltar não apaga o resto do catálogo.
+      if (saved > 0 && slice.part === slice.parts - 1) await deactivateStale(source.name, SYNC_CONFIG.staleAfterHours);
       results.push({ source: source.name, status: "ok", saved, warning });
     } catch (err) {
       results.push({ source: source.name, status: "error", error: (err as Error).message });
@@ -272,7 +278,10 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
     try {
       results.push(await checkAliExpressOrigins(slice));
     } catch (err) {
-      results.push({ source: "aliexpress-origem", status: "error", error: (err as Error).message });
+      const message = (err as Error).message;
+      // Permissão pedida à AliExpress em 28/12/2026 e ainda não liberada: não é falha da sincronização.
+      const waiting = /InsufficientPermission/i.test(message);
+      results.push({ source: "aliexpress-origem", status: waiting ? "skipped" : "error", error: message });
     }
   }
   return results;

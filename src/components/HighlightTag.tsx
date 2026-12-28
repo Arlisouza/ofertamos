@@ -5,11 +5,24 @@ import { formatDay } from "@/lib/format";
 import { highlightOf, savingOf, type Highlight } from "@/lib/highlight";
 import type { CardOffer } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
+import type { ReactNode } from "react";
 
 type Fields = Pick<CardOffer, "source" | "price" | "old_price" | "coupon_code" | "expires_at">;
 
 export function useHighlight(offer: Fields): Highlight | null {
   return highlightOf(offer, useNow(Boolean(offer.coupon_code && offer.expires_at)));
+}
+
+/** O cupom ainda vale? Entre uma sincronização e outra ele pode vencer com a página já guardada em cache. */
+export function useCouponValid(offer: Pick<CardOffer, "coupon_code" | "expires_at">): boolean {
+  const now = useNow(Boolean(offer.coupon_code && offer.expires_at));
+  return now == null || !offer.expires_at || Date.parse(offer.expires_at) > now;
+}
+
+/** Caixa do cupom na página da oferta. Some quando o cupom vence. */
+export function CouponBox({ offer, children }: { offer: Pick<CardOffer, "coupon_code" | "expires_at">; children: ReactNode }) {
+  if (!useCouponValid(offer)) return null;
+  return <div className="rounded-lg border border-emerald-500 bg-emerald-50 p-3 text-sm">{children}</div>;
 }
 
 const TAGS = {

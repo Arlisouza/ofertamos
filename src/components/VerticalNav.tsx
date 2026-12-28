@@ -3,6 +3,7 @@
 import { BookOpen, Factory, Flame, Ticket, Truck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { CategoryIcon } from "./CategoryIcon";
 
 type Item = { href: string; label: string; slug?: string; icon?: "flame" | "ticket" | "truck" | "factory" | "book" };
@@ -16,8 +17,15 @@ export function VerticalNav({ items }: { items: Item[] }) {
 
 /** Mesma fileira sem item ativo, mostrada enquanto o endereço da página carrega. */
 export function NavList({ items, path }: { items: Item[]; path: string }) {
+  const nav = useRef<HTMLElement>(null);
+  // No celular a fileira passa da tela: sem isto, quem abre "Moda" não vê onde está.
+  useEffect(() => {
+    const row = nav.current;
+    const current = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && current) row.scrollLeft = current.offsetLeft - row.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
+  }, [path]);
   return (
-    <nav aria-label="Seções do site" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden">
+    <nav ref={nav} aria-label="Seções do site" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden">
       {items.map((it) => {
         const active = it.href === "/" ? path === "/" : path.startsWith(it.href);
         // Verde e amarelo para dar destaque (Arli, 27/12/2026).
@@ -28,7 +36,7 @@ export function NavList({ items, path }: { items: Item[]; path: string }) {
             key={it.href}
             href={it.href}
             aria-current={active ? "page" : undefined}
-            className="group flex w-20 shrink-0 xl:w-19 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white/90 hover:text-white"
+            className="group flex w-20 shrink-0 xl:w-19 flex-col items-center gap-1.5 py-1 text-center text-xs font-medium text-white"
           >
             <span
               className={`flex h-11 w-11 items-center justify-center rounded-full transition ${

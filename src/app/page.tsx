@@ -32,7 +32,7 @@ const DAY_SLIDE: Slide = {
   tag: SITE.slogan,
   title: "As melhores ofertas da internet,",
   highlight: "em um só lugar",
-  text: "Os produtos mais vendidos das melhores lojas, todos juntos, com os melhores preços.",
+  text: "Promoções de várias lojas, todas juntas, atualizadas ao longo do dia.",
   cta: "Ver ofertas do dia",
   href: "#ofertas-do-dia",
   tone: "marca",
@@ -115,9 +115,9 @@ async function Banners() {
 
 const BENEFITS = [
   { icon: BadgeCheck, title: "Várias lojas juntas", short: "Várias lojas", text: "Veja tudo e escolha sem abrir vários sites." },
-  { icon: Wallet, title: "Mesmo preço da loja", short: "Mesmo preço da loja", text: "Você compra direto na loja, sem pagar nada a mais." },
-  { icon: Ticket, title: "Cupons verificados", short: "Cupons verificados", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
-  { icon: Flame, title: "Os mais vendidos", short: "Mais vendidos", text: "Seleção dos produtos em alta.", href: "#ofertas-do-dia" },
+  { icon: Wallet, title: "Compra direto na loja", short: "Compra direto na loja", text: "Você paga e recebe pela loja, sem custo extra.", href: "/como-funciona" },
+  { icon: Ticket, title: "Cupons das lojas", short: "Cupons das lojas", text: "Códigos de desconto reunidos em uma só página.", href: "/cupons" },
+  { icon: Flame, title: "Ofertas do dia", short: "Ofertas do dia", text: "Uma seleção que muda ao longo do dia.", href: "#ofertas-do-dia" },
 ];
 
 /** No celular, uma faixa só, baixa, para as ofertas aparecerem antes (Arli, 27/12/2026). No computador, quatro cartões. */
@@ -181,13 +181,19 @@ async function ProductStories() {
   return offers.length < MIN_STORIES ? null : <Stories offers={offers} />;
 }
 
+const DAY = { limit: 12 };
+
 async function Featured() {
-  const offers = await listBalanced({ limit: 12 });
+  const offers = await listBalanced(DAY);
   return <OfferRow label="Ofertas do dia" offers={offers.map(toCard)} />;
 }
 
 async function TopDiscounts() {
-  return <OfferRow label="Maiores descontos" offers={(await listTopDiscounts(12)).map(toCard)} />;
+  // O que já está na fileira de cima não se repete aqui.
+  const [top, day] = await Promise.all([listTopDiscounts(24), listBalanced(DAY)]);
+  const shown = new Set(day.map((o) => o.id));
+  const offers = top.filter((o) => !shown.has(o.id)).slice(0, 12);
+  return <OfferRow label="Maiores descontos" offers={offers.map(toCard)} />;
 }
 
 async function Coupons() {
@@ -217,7 +223,7 @@ async function CategorySection({ slug }: { slug: string }) {
   const name = CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
     <Section
-      title={`${name} em oferta`}
+      title={name}
       icon={<CategoryIcon slug={slug} className="h-5 w-5 text-marca" />}
       href={`/categoria/${slug}`}
     >
@@ -246,7 +252,7 @@ export default function Home() {
         <ProductStories />
       </Suspense>
       <div id="ofertas-do-dia" className="scroll-mt-4">
-        <Section title="Ofertas do dia para aproveitar" icon={<Flame className="h-5 w-5 text-marca" />}>
+        <Section title="Ofertas do dia" icon={<Flame className="h-5 w-5 text-marca" />}>
           <Suspense fallback={<RowSkeleton />}>
             <Featured />
           </Suspense>
@@ -277,11 +283,13 @@ export default function Home() {
           <CategorySection slug={slug} />
         </Suspense>
       ))}
-      <Section title="Todas as ofertas" icon={<ShoppingBag className="h-5 w-5 text-marca" />}>
-        <Suspense fallback={<GridSkeleton />}>
-          <AllOffers />
-        </Suspense>
-      </Section>
+      <div id="todas-as-ofertas" className="scroll-mt-4">
+        <Section title="Todas as ofertas" icon={<ShoppingBag className="h-5 w-5 text-marca" />}>
+          <Suspense fallback={<GridSkeleton />}>
+            <AllOffers />
+          </Suspense>
+        </Section>
+      </div>
     </>
   );
 }

@@ -7,11 +7,17 @@ export default function PrivacyPage() {
   return (
     <Prose title="Política de privacidade">
       <p>
-        O Ofertamos não pede cadastro e não coleta dados pessoais como nome, e-mail ou CPF.
+        O Ofertamos não pede cadastro, nome, e-mail ou CPF. O site usa cookies do Google Analytics para medir as
+        visitas, como explicado abaixo.
       </p>
       <p>
-        Quando você clica em uma oferta, registramos apenas qual oferta foi clicada, a página de
-        origem e o horário, para saber quais ofertas interessam mais. Não guardamos seu endereço IP.
+        Quando você clica em uma oferta, registramos no nosso banco qual oferta foi clicada, a página do site em que
+        ela estava e o horário, para saber quais ofertas interessam mais. Esse registro não tem o seu endereço IP.
+        Como em qualquer site, os servidores de hospedagem do Google recebem o IP para entregar as páginas.
+      </p>
+      <p>
+        O que você digita na busca é enviado à Shopee e ao AliExpress, sem nenhum dado sobre você, para trazer os
+        produtos. As fotos e os vídeos vêm direto dos servidores das lojas, que recebem o IP do seu aparelho.
       </p>
       <p>
         Usamos o Google Analytics para medir as visitas ao site: páginas vistas, buscas feitas, tipo
@@ -39,6 +45,7 @@ export default function PrivacyPage() {
           .
         </p>
       ) : null}
+      <p>Responsável pela produção do site: CNPJ {SITE.cnpj}. Atualizado em 28/12/2026.</p>
     </Prose>
   );
 }

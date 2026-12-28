@@ -15,7 +15,7 @@ async function BrazilOffers() {
     <InfiniteOffers
       first={await feedPage({ inBrazil: true })}
       params={{ brasil: "1" }}
-      empty="Estamos conferindo quais produtos já estão no Brasil. Volte em instantes."
+      empty="Estamos conferindo quais produtos já estão no Brasil. Enquanto isso, veja os outros anúncios no menu acima."
     />
   );
 }

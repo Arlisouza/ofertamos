@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
-import { CircleHelp, MessageCircle, Search, Send, Ticket } from "lucide-react";
+import { CircleHelp, MessageCircle, Send, Ticket } from "lucide-react";
 import { Analytics } from "@/components/Analytics";
+import { SearchField, SearchInput } from "@/components/SearchField";
 import { NavList, VerticalNav } from "@/components/VerticalNav";
 import { Suspense } from "react";
 import { CATEGORIES } from "@/lib/catalog";
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     siteName: "Ofertamos",
     locale: "pt_BR",
     type: "website",
-    images: [{ url: "/marca/ofertamos-logo-slogan.png", width: 1200, height: 250 }],
+    images: [{ url: "/marca/ofertamos-compartilhar.png", width: 1200, height: 630, alt: "Ofertamos: sempre o melhor" }],
   },
   // Prova para a Admitad (Mitgo) que o site é nosso. Não remover: é por ela que vem o catálogo da Shein.
   verification: { other: { "mitgo-verification": "f5a4fc6c-d183-455b-b7ac-b2ad3e226dfb" } },
@@ -57,7 +58,7 @@ async function Header() {
   return (
     <header>
       <div className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 md:py-2.5">
           <Link href="/" className="shrink-0" aria-label="Ofertamos, página inicial">
             {/* eslint-disable-next-line @next/next/no-img-element -- SVG da marca */}
             <img src="/marca/ofertamos-logo.svg" alt="Ofertamos.com.br" width={716} height={160} className="h-9 w-auto sm:h-11" />
@@ -83,27 +84,15 @@ async function Header() {
         </div>
       </div>
       <div className="bg-gradient-to-b from-marca to-marca-escuro text-white">
-        <div className="mx-auto max-w-7xl px-4 pt-3">
+        <div className="mx-auto max-w-7xl px-4 pt-2 md:pt-3">
           <Suspense fallback={<NavList items={verticals} path="" />}>
             <VerticalNav items={verticals} />
           </Suspense>
-          <form action="/busca" className="pb-5 pt-3" role="search">
-            <p className="mb-2 text-lg font-bold">Encontre ofertas em todas as lojas</p>
-            <div className="flex flex-col gap-2 rounded-xl bg-white p-2 shadow-lg sm:flex-row">
-              <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-200 px-3 focus-within:border-marca">
-                <Search className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
-                <span className="sr-only">O que você procura?</span>
-                <input
-                  type="search"
-                  name="q"
-                  placeholder="O que você procura? Ex.: air fryer, fone bluetooth"
-                  className="w-full min-w-0 py-3 text-zinc-900 outline-none"
-                />
-              </label>
-              <button type="submit" className="rounded-lg bg-destaque px-8 py-3 font-bold text-zinc-900 hover:brightness-95">
-                Buscar
-              </button>
-            </div>
+          <form action="/busca" className="pb-3 pt-2 md:pb-5 md:pt-3" role="search">
+            <p className="mb-2 hidden text-lg font-bold md:block">Encontre ofertas em todas as lojas</p>
+            <Suspense fallback={<SearchInput />}>
+              <SearchField />
+            </Suspense>
           </form>
         </div>
       </div>
@@ -112,17 +101,18 @@ async function Header() {
 }
 
 function Footer() {
-  const col = "space-y-2 text-sm";
-  const link = "text-zinc-600 hover:text-marca";
+  const col = "text-sm";
+  // Altura de dedo: cada link ocupa uns 36 px no celular.
+  const link = "block py-2 text-zinc-600 hover:text-marca-escuro md:py-1";
   return (
-    <footer className="mt-8 border-t border-zinc-200 bg-white">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="lg:col-span-2">
+    <footer className="mt-4 border-t border-zinc-200 bg-white">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-8 sm:py-10 lg:grid-cols-5">
+        <div className="col-span-2 lg:col-span-1">
           {/* eslint-disable-next-line @next/next/no-img-element -- SVG da marca */}
           <img src="/marca/ofertamos-logo-slogan.svg" alt="Ofertamos: sempre o melhor" width={717} height={150} className="h-12 w-auto" />
           <p className="mt-3 max-w-sm text-sm text-zinc-600">
-            Reunimos as melhores promoções das maiores lojas online do Brasil, para você economizar
-            sem perder tempo.
+            Reunimos promoções de várias lojas online em um só lugar, para você economizar sem perder
+            tempo.
           </p>
           <div className="mt-4 flex gap-3">
             {SITE.telegramUrl ? (
@@ -137,29 +127,31 @@ function Footer() {
             ) : null}
           </div>
         </div>
-        <div className={col}>
-          <h3 className="font-bold text-zinc-900">Categorias</h3>
-          {navCategories.slice(0, 6).map((c) => (
-            <Link key={c.slug} href={`/categoria/${c.slug}`} className={`block ${link}`}>{c.name}</Link>
-          ))}
+        <div className="col-span-2 text-sm">
+          <h2 className="font-bold text-zinc-900">Categorias</h2>
+          <div className="mt-1 grid grid-cols-2 gap-x-4">
+            {navCategories.map((c) => (
+              <Link key={c.slug} href={`/categoria/${c.slug}`} className={link}>{c.name}</Link>
+            ))}
+          </div>
         </div>
         <div className={col}>
-          <h3 className="font-bold text-zinc-900">Ofertas</h3>
-          <Link href="/" className={`block ${link}`}>Todas as ofertas</Link>
-          <Link href="/cupons" className={`block ${link}`}>Cupons</Link>
-          <Link href="/guias" className={`block ${link}`}>Guias de compra</Link>
+          <h2 className="mb-1 font-bold text-zinc-900">Ofertas</h2>
+          <Link href="/#todas-as-ofertas" className={link}>Todas as ofertas</Link>
+          <Link href="/cupons" className={link}>Cupons</Link>
+          <Link href="/guias" className={link}>Guias de compra</Link>
         </div>
         <div className={col}>
-          <h3 className="font-bold text-zinc-900">Institucional</h3>
-          <Link href="/sobre" className={`block ${link}`}>Sobre o Ofertamos</Link>
-          <Link href="/como-funciona" className={`block ${link}`}>Como funciona</Link>
-          <Link href="/contato" className={`block ${link}`}>Contato</Link>
-          <Link href="/termos" className={`block ${link}`}>Termos de uso</Link>
-          <Link href="/privacidade" className={`block ${link}`}>Política de privacidade</Link>
+          <h2 className="mb-1 font-bold text-zinc-900">Institucional</h2>
+          <Link href="/sobre" className={link}>Sobre o Ofertamos</Link>
+          <Link href="/como-funciona" className={link}>Como funciona</Link>
+          <Link href="/contato" className={link}>Contato</Link>
+          <Link href="/termos" className={link}>Termos de uso</Link>
+          <Link href="/privacidade" className={link}>Política de privacidade</Link>
         </div>
       </div>
       <div className="border-t border-zinc-200 bg-zinc-50">
-        <div className="mx-auto max-w-7xl space-y-2 px-4 py-5 text-xs text-zinc-500">
+        <div className="mx-auto max-w-7xl space-y-2 px-4 py-5 text-xs text-zinc-600">
           <p>
             O Ofertamos participa de programas de afiliados. Quando você compra por um link do site,
             podemos receber uma comissão da loja, sem custo extra para você. Preços e disponibilidade
@@ -186,6 +178,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-zinc-100/60 text-zinc-900">
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:shadow-lg">
+          Pular para o conteúdo
+        </a>
         {isDemoMode ? (
           <div className="bg-zinc-900 px-4 py-1.5 text-center text-xs text-white">
             Modo demonstração: as ofertas abaixo são exemplos. Configure o Supabase para mostrar
@@ -193,7 +188,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         ) : null}
         <Header />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+        <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 outline-none md:py-6">{children}</main>
         <Footer />
         <Suspense fallback={null}>
           <Analytics />

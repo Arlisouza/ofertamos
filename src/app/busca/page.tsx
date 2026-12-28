@@ -1,11 +1,20 @@
 import { InfiniteOffers } from "@/components/InfiniteOffers";
 import { GridSkeleton } from "@/components/OfferCard";
 import { searchPage, searchTerm } from "@/lib/live-search";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
-export const metadata = { title: "Busca", robots: { index: false } };
-
 type SP = Promise<Record<string, string | string[] | undefined>>;
+
+async function typedTerm(searchParams: SP): Promise<string> {
+  const { q } = await searchParams;
+  return ((Array.isArray(q) ? q[0] : q) ?? "").trim().slice(0, 100);
+}
+
+export async function generateMetadata({ searchParams }: PageProps<"/busca">): Promise<Metadata> {
+  const raw = await typedTerm(searchParams);
+  return { title: raw ? `${raw}: resultados da busca` : "Busca", robots: { index: false } };
+}
 
 async function Offers({ term }: { term: string }) {
   const first = await searchPage(term);
@@ -27,13 +36,12 @@ async function Offers({ term }: { term: string }) {
 }
 
 async function Results({ searchParams }: { searchParams: SP }) {
-  const { q } = await searchParams;
-  const raw = ((Array.isArray(q) ? q[0] : q) ?? "").trim().slice(0, 100);
+  const raw = await typedTerm(searchParams);
   const term = searchTerm(raw);
   if (!term) return <p className="text-zinc-500">Digite o que você procura na busca acima.</p>;
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Resultados para &ldquo;{raw}&rdquo;</h1>
+      <h1 className="mb-4 break-words text-xl font-bold md:text-2xl">Resultados para &ldquo;{raw}&rdquo;</h1>
       <Suspense key={term} fallback={<GridSkeleton />}>
         <Offers term={term} />
       </Suspense>

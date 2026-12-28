@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/require-admin";
 import { categorize, detectSource, getCategory, STORE_NAMES, slugify } from "@/lib/catalog";
-import { parsePrice } from "@/lib/format";
+import { formatPrice, parseTypedPrice } from "@/lib/format";
 import { OFFERS_TAG } from "@/lib/offers";
 import { getAdminClient } from "@/lib/supabase";
 
@@ -18,12 +18,12 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
 
   const affiliateUrl = String(form.get("affiliate_url") ?? "").trim();
   const title = String(form.get("title") ?? "").trim();
-  const price = parsePrice(form.get("price"));
-  const oldPrice = parsePrice(form.get("old_price"));
+  const price = parseTypedPrice(form.get("price"));
+  const oldPrice = parseTypedPrice(form.get("old_price"));
   const source = detectSource(affiliateUrl);
 
   if (!/^https:\/\//.test(affiliateUrl)) return { ok: false, message: "Cole o link de afiliado completo (https://...)." };
-  if (!source) return { ok: false, message: "Esse link não é de uma loja conhecida (Mercado Livre, Magalu, Amazon, Shopee, AliExpress, Shein)." };
+  if (!source) return { ok: false, message: "Esse link não é de uma loja conhecida (Mercado Livre, Magalu, Amazon, Shopee, AliExpress, Shein, Temu)." };
   if (!title) return { ok: false, message: "Informe o título da oferta." };
   const isAmazon = source === "amazon";
   if (!price) return { ok: false, message: "Informe o preço." };
@@ -63,7 +63,7 @@ export async function createOfferAction(_prev: FormState, form: FormData): Promi
   if (error) return { ok: false, message: `Erro ao salvar: ${error.message}` };
 
   updateTag(OFFERS_TAG);
-  return { ok: true, message: "Oferta publicada!" };
+  return { ok: true, message: `Oferta publicada por ${formatPrice(price)}!` };
 }
 
 async function updateOffer(id: string, values: Record<string, unknown>) {
@@ -74,7 +74,19 @@ async function updateOffer(id: string, values: Record<string, unknown>) {
 }
 
 export async function setActiveAction(id: string, active: boolean) {
-  await updateOffer(id, { active });
+  // Pausada = manual + inativa, para a sincronização não a colocar de volta no ar.
+  await updateOffer(id, active ? { active } : { active, manual: true });
+  // Produto automático da Shopee volta a ser automático, para sair do ar quando sumir da loja. (O código numérico
+  // é o da API; o cadastrado no painel tem letras.) O do AliExpress continua manual: tem conferência própria.
+  if (active) {
+    const { error } = await getAdminClient()
+      .from("offers")
+      .update({ manual: false, last_seen_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("source", "shopee")
+      .filter("external_id", "match", "^[0-9]+$");
+    if (error) throw new Error(error.message);
+  }
 }
 
 export async function setFeaturedAction(id: string, featured: boolean) {
