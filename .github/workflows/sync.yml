@@ -1,7 +1,8 @@
 name: Sincronizar ofertas
 
 # O GitHub atrasa ou pula a maior parte dos horários marcados (em dezembro de 2026 rodava umas 5 vezes por dia).
-# Por isso cada execução fica umas 5 horas sincronizando de hora em hora, e a seguinte espera na fila para continuar.
+# Por isso cada execução fica umas 5 horas sincronizando de hora em hora e, no fim, chama a próxima. Os horários marcados
+# só servem para recomeçar se a corrente parar. Para parar de vez: Actions > Sincronizar ofertas > Disable workflow.
 on:
   schedule:
     - cron: "17,47 * * * *"
@@ -15,11 +16,16 @@ concurrency:
 permissions:
   actions: write # para chamar o workflow dos reels
 
+permissions:
+  actions: write # para chamar a próxima execução
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      - name: Anotar o começo
+        run: echo "COMECO=$(date +%s)" >> "$GITHUB_ENV"
       - name: Chamar /api/sync
         env:
           # Chama o Cloud Run direto: o Firebase Hosting corta pedidos com mais de 60 s.
@@ -71,3 +77,13 @@ jobs:
             sleep "$espera"
           done
           [ -z "$falhas" ] || { echo "::error::Lojas que falharam na última volta:$falhas"; exit 1; }
+      - name: Chamar a próxima execução
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Execução curta é sinal de problema: chamar outra logo em seguida viraria uma corrente sem pausa.
+          if [ $(($(date +%s) - COMECO)) -lt 3600 ]; then
+            echo "::notice::Execução curta: a próxima fica para o horário marcado."; exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/dispatches" -f ref=main
