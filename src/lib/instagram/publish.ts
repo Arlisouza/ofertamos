@@ -6,7 +6,7 @@ import { pageCount } from "./art";
 import { COVER_MS, currentVideo } from "./reel";
 import { listDue, updatePost } from "./store";
 import { replaceCap, replaceDay, replacePrice, roundCap } from "./text";
-import type { InstagramPost } from "./types";
+import { isStory, type InstagramPost } from "./types";
 
 /** Post aprovado que passou tanto do horário (ex.: conexão caída) volta para a pessoa em vez de sair atrasado. */
 const MAX_LATE_MS = 6 * 3600_000;
@@ -85,7 +85,7 @@ export async function publishPost(post: InstagramPost): Promise<Outcome> {
     const media_id = await igPublish({
       images: Array.from({ length: pageCount(post) }, (_, i) => new URL(artPath(version, i), SITE.url).href),
       caption: post.caption,
-      story: post.slot !== "feed",
+      story: isStory(post),
       video: video ? { url: video, coverMs: COVER_MS } : undefined,
     });
     try {

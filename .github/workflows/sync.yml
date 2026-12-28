@@ -12,6 +12,9 @@ concurrency:
   group: sync
   cancel-in-progress: false
 
+permissions:
+  actions: write # para chamar o workflow dos reels
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -22,6 +25,8 @@ jobs:
           # Chama o Cloud Run direto: o Firebase Hosting corta pedidos com mais de 60 s.
           SITE_URL: https://ofertamos-75854250977.southamerica-east1.run.app
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
             echo "::notice::Sincronização desligada: defina os secrets SITE_URL e CRON_SECRET."; exit 0
@@ -56,6 +61,8 @@ jobs:
             comeco=$SECONDS
             volta
             echo "::notice::Volta das $(TZ=America/Sao_Paulo date +%H:%M) terminada em $(((SECONDS - comeco) / 60)) min.${falhas:+ Falharam:$falhas}"
+            # Há um reel por dia e o horário próprio dele quase nunca roda. Vem depois dos preços novos, que refazem vídeos.
+            gh workflow run reels.yml --ref main || echo "::warning::Não deu para chamar a gravação dos reels."
             espera=$((3600 - (SECONDS - comeco)))
             [ "$espera" -gt 0 ] || espera=0
             # Só começa outra volta se ela couber no limite de 6 horas do GitHub.

@@ -82,15 +82,16 @@ Creators API, ofertas da Amazon ficam de fora até essa API ser liberada.
 ## Posts do Instagram
 
 `/admin/instagram` é a fila de posts do @ofertamos: o site escolhe as ofertas, monta a arte e a legenda, e
-**nada é publicado sem aprovação**. São um post às 19h e dois stories (12h e 17h) por dia, com um tema por
-dia da semana (`src/lib/instagram/prepare.ts`).
+**nada é publicado sem aprovação**. Por dia são um reel com voz (12h30), um post (19h) e dois
+stories (12h e 17h). O modelo do post muda conforme o dia da semana (`src/lib/instagram/prepare.ts`).
 
 - **Frases:** `src/lib/instagram/ideas.ts` tem as ideias escritas à mão. Só entram ofertas da Shopee que
   combinam com uma ideia, com foto sem texto do vendedor. Para variar mais, acrescente ideias ali.
 - **Artes:** `src/lib/instagram/art.tsx`, em JPEG, servidas em `/api/instagram/arte/:id/:pagina`.
-- **Reel com voz (quinta):** o site escreve o roteiro com as falas de `ideas.ts`, e o workflow "Gerar reels"
+- **Reel com voz (todo dia):** o site escreve o roteiro com as falas de `ideas.ts`, e o workflow "Gerar reels"
   (pasta `reels/`) grava a locutora, confere por transcrição se os preços foram ditos certos e monta o vídeo. Ele
-  aparece no painel para aprovação algumas horas depois; para adiantar, use "Run workflow" no GitHub. Os vídeos
+  aparece no painel para aprovação. A sincronização chama esse workflow a cada volta (cerca de uma hora); para
+  adiantar, use "Run workflow" no GitHub. Os vídeos
   ficam no Supabase Storage. A voz é sintética, feita com o Qwen3-TTS (licença Apache 2.0).
 - **Preço:** é conferido de novo na hora de publicar. Se mudou ou a oferta saiu do ar, o post volta para aprovação.
 - **Link do perfil:** `/instagram` mostra os produtos dos posts publicados. Os cliques dali aparecem no painel.

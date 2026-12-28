@@ -7,7 +7,7 @@ import { prepareDay, recompose } from "@/lib/instagram/prepare";
 import { publishPost, reschedule } from "@/lib/instagram/publish";
 import { currentVideo } from "@/lib/instagram/reel";
 import { getPost, INSTAGRAM_TAG, updatePost } from "@/lib/instagram/store";
-import type { InstagramPost, PostStatus } from "@/lib/instagram/types";
+import { isStory, type InstagramPost, type PostStatus } from "@/lib/instagram/types";
 import { requireAdmin } from "@/lib/require-admin";
 
 export interface ActionResult {
@@ -55,12 +55,12 @@ const percent = (value: FormDataEntryValue | null, fallback: number, min: number
 function readForm(post: InstagramPost, form: FormData): Partial<InstagramPost> | string {
   const text = (name: string) => String(form.get(name) ?? "").replace(/\r\n/g, "\n").trim();
   const headline = text("headline");
-  const caption = post.slot === "feed" ? text("caption") : "";
+  const caption = isStory(post) ? "" : text("caption");
   if (!headline) return "Escreva a frase da arte.";
   if (headline.split("\n").length > 3) return "A frase da arte cabe em até 3 linhas.";
   if (caption.length > CAPTION_MAX) return `A legenda passou de ${CAPTION_MAX} caracteres.`;
   // Link de afiliado é publicidade: o aviso não pode sair da legenda.
-  if (post.slot === "feed" && post.template !== "dica" && !/^publicidade\b/i.test(caption)) {
+  if (!isStory(post) && post.template !== "dica" && !/^publicidade\b/i.test(caption)) {
     return "A legenda precisa começar com a palavra Publicidade.";
   }
   const day = text("day");
