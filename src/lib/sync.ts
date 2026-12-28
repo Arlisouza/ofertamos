@@ -291,10 +291,14 @@ export async function syncAll(slice: SyncSlice, only?: string): Promise<SyncResu
       results.push({ source: source.name, status: "error", error: (err as Error).message });
     }
   }
-  try {
-    await clearExpiredCoupons();
-  } catch (err) {
-    results.push({ source: "cupons-vencidos", status: "error", error: (err as Error).message });
+  // Lê a tabela inteira, então roda uma vez por volta, não a cada chamada.
+  if (!only || only === "cupons-vencidos") {
+    try {
+      await clearExpiredCoupons();
+      if (only) results.push({ source: "cupons-vencidos", status: "ok" });
+    } catch (err) {
+      results.push({ source: "cupons-vencidos", status: "error", error: (err as Error).message });
+    }
   }
   if ((!only || only === "aliexpress-precos") && aliexpressConfigured()) {
     try {

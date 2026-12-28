@@ -503,6 +503,8 @@ export async function deactivateStale(source: string, hours = 48): Promise<void>
     .from("offers")
     .update({ active: false })
     .eq("source", source)
+    // Sem isto, cada volta regravava também todas as que já tinham saído do ar.
+    .eq("active", true)
     .eq("manual", false)
     .lt("last_seen_at", cutoff);
   if (error) throw new Error(`Erro ao desativar ofertas antigas: ${error.message}`);
