@@ -56,14 +56,20 @@ def alike(said: list[str], heard: list[str]) -> bool:
 
 def align(lines: list[dict], heard: list[tuple[str, float, float]]) -> list[dict]:
     """Começo de cada fala e do preço dela. Levanta ValueError se o que se ouve não é o roteiro."""
+    # "Treze reais e noventa" é ouvido como "13,90 reais" ou "R$ 13,90": sem o "e" e o "reais", ficam só os
+    # números, na mesma ordem.
+    def spoken(text: str) -> list[str]:
+        return [w for w in words(text) if w not in SILENT_WORDS]
+
+    heard = [h for h in heard if h[0] not in SILENT_WORDS]
     script: list[str] = []
     marks = []
     for line in lines:
         before, price, _ = line["text"].partition(line["price"]) if line["price"] else (line["text"], "", "")
         start = len(script)
-        at = start + len(words(before))
-        script += words(line["text"])
-        marks.append((start, at, at + len(words(price)), len(script), line))
+        at = start + len(spoken(before))
+        script += spoken(line["text"])
+        marks.append((start, at, at + len(spoken(price)), len(script), line))
 
     match = difflib.SequenceMatcher(a=script, b=[w for w, *_ in heard], autojunk=False)
     where = {a + i: b + i for a, b, size in match.get_matching_blocks() for i in range(size)}
@@ -77,13 +83,11 @@ def align(lines: list[dict], heard: list[tuple[str, float, float]]) -> list[dict
             raise ValueError(f'a voz não disse direito "{line["text"]}"')
         entry = {"start": heard[where[found[0]]][1], "price": None}
         if line["price"]:
-            # "R$ 16,99" é ouvido como "R 16 99": o "e" e o "reais" não aparecem, mas os números precisam bater.
-            numbers = [i for i in range(price_at, price_end) if script[i] not in SILENT_WORDS]
+            numbers = range(price_at, price_end)
             if any(i not in where for i in numbers):
                 raise ValueError(f'a voz não disse direito o preço "{line["price"]}"')
             first, last = where[numbers[0]], where[numbers[-1]]
-            extra = [w for w, *_ in heard[first : last + 1] if w not in SILENT_WORDS]
-            if len(extra) != len(numbers):
+            if last - first + 1 != len(numbers):
                 raise ValueError(f'a voz mudou o preço "{line["price"]}"')
             entry["price"] = heard[first][1]
         times.append(entry)
