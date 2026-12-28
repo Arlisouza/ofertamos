@@ -21,6 +21,11 @@ export function discountPercent(price: number | null, oldPrice: number | null): 
   return Math.round(((oldPrice - price) / oldPrice) * 100);
 }
 
+/** O anúncio tem opções com preços diferentes: o preço mostrado é o da mais barata. */
+export function priceVaries(o: { price: number | null; price_max?: number | null }): boolean {
+  return o.price != null && o.price_max != null && o.price_max > o.price;
+}
+
 /** Preço digitado por uma pessoa: "1.299" é mil duzentos e noventa e nove. As APIs usam ponto decimal (parsePrice). */
 export function parseTypedPrice(value: unknown): number | null {
   const s = String(value ?? "").replace(/[^\d.,]/g, "");

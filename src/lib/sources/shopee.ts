@@ -116,6 +116,7 @@ async function queryProducts(
   for (const n of data.productOfferV2.nodes) {
     const price = parsePrice(n.priceMin);
     if (!price || !n.offerLink || COPY_TITLE.test(n.productName)) continue;
+    const priceMax = parsePrice(n.priceMax);
     const rate = n.priceDiscountRate ?? 0;
     if (rate < minDiscount) continue;
     const oldPrice = rate > 0 && rate < 100 ? Math.round((price / (1 - rate / 100)) * 100) / 100 : null;
@@ -125,6 +126,7 @@ async function queryProducts(
       title: n.productName,
       price,
       old_price: oldPrice,
+      price_max: priceMax && priceMax > price ? priceMax : null,
       image_url: n.imageUrl || null,
       store_name: "Shopee",
       store_slug: "shopee",

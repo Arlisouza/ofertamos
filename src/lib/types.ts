@@ -16,6 +16,8 @@ export interface Offer {
   /** null = loja que não permite mostrar preço sem API (Amazon). */
   price: number | null;
   old_price: number | null;
+  /** Preço da opção mais cara, quando o anúncio tem opções com preços diferentes (Shopee). */
+  price_max?: number | null;
   image_url: string | null;
   /** Vídeo do produto fornecido pela API da loja, quando existe. Aparece nos stories. */
   video_url?: string | null;
@@ -43,11 +45,14 @@ export interface Offer {
 /** O que um cartão precisa para aparecer na tela. Sem `id` = produto da busca ao vivo, que não está no banco. */
 export type CardOffer = Pick<
   Offer,
-  "source" | "external_id" | "title" | "price" | "old_price" | "image_url" | "store_name" | "affiliate_url" | "coupon_code" | "expires_at"
+  "source" | "external_id" | "title" | "price" | "old_price" | "price_max" | "image_url" | "store_name" | "affiliate_url" | "coupon_code" | "expires_at"
 > & { id?: string };
 
 /** Produto com vídeo, para os stories da página inicial. */
 export type StoryOffer = CardOffer & { id: string; image_url: string; video_url: string };
+
+/** Ordem escolhida em uma categoria. Sem escolha, a lista vem misturada entre as lojas. */
+export type OfferOrder = "menor-preco" | "maior-preco" | "maior-desconto";
 
 /** Uma parte de uma lista sem fim. `next` é o que pedir em seguida; null = acabou. */
 export interface OfferPage {

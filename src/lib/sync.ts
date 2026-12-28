@@ -51,7 +51,12 @@ export async function refreshAliExpressManual(): Promise<SyncResult> {
     .filter("external_id", "match", "^[0-9]+$")
     .limit(5000);
   if (error) throw new Error(`Erro ao ler ofertas: ${error.message}`);
-  const rows = data ?? [];
+  // "discount" é calculada pelo banco, que recusa a gravação se ela for junto.
+  const rows = (data ?? []).map((r) => {
+    const row = { ...r };
+    delete row.discount;
+    return row;
+  });
   const now = new Date().toISOString();
   let saved = 0;
   const gone: string[] = [];

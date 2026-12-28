@@ -4,7 +4,7 @@ import { OfferImage, OfferRow } from "@/components/OfferCard";
 import { Section } from "@/components/Section";
 import { SITE } from "@/lib/site";
 import { getCategory } from "@/lib/catalog";
-import { discountPercent, formatDeadline, formatPrice } from "@/lib/format";
+import { discountPercent, formatDeadline, formatPrice, priceVaries } from "@/lib/format";
 import { getOffer, listSimilar, toCard } from "@/lib/offers";
 import { breadcrumbData, productData } from "@/lib/structured-data";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
@@ -91,7 +91,11 @@ async function OfferDetails({ params }: { params: Promise<{ id: string }> }) {
         )}
         {/* A API da Shopee informa o menor preço entre as opções do anúncio. */}
         {offer.source === "shopee" && !noPrice ? (
-          <p className="text-sm text-zinc-600">Preço da opção mais barata. Outra cor ou tamanho pode custar mais.</p>
+          <p className="text-sm text-zinc-600">
+            {priceVaries(offer)
+              ? `Preço da opção mais barata. As outras custam até ${formatPrice(offer.price_max!)}.`
+              : "Preço da opção mais barata. Outra cor ou tamanho pode custar mais."}
+          </p>
         ) : null}
         {offer.coupon_code ? (
           <CouponBox offer={toCard(offer)}>

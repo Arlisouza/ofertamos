@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { discountPercent, formatDeadline, formatPrice } from "@/lib/format";
+import { discountPercent, formatDeadline, formatPrice, priceVaries } from "@/lib/format";
 import { thumb } from "@/lib/image";
 import { CTA_CLASS, hidesPrice, soldAt } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
@@ -184,7 +184,10 @@ export function OfferCard({ offer }: { offer: CardOffer }) {
           {noPrice || offer.price == null ? (
             <div className={`text-sm font-semibold ${look.price}`}>Veja o preço na loja</div>
           ) : (
-            <div className={`text-lg font-bold ${look.price}`}><span className="sr-only">Por </span>{formatPrice(offer.price)}</div>
+            <div className={`text-lg font-bold ${look.price}`}>
+              {priceVaries(offer) ? <span className="block text-[11px] font-medium leading-tight opacity-80">A partir de</span> : <span className="sr-only">Por </span>}
+              {formatPrice(offer.price)}
+            </div>
           )}
           {offer.coupon_code && couponValid ? (
             <div className={`mt-1 text-xs ${look.coupon}`}>

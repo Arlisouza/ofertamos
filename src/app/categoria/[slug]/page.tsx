@@ -1,5 +1,5 @@
 import { JsonLd } from "@/components/JsonLd";
-import { InfiniteOffers } from "@/components/InfiniteOffers";
+import { SortableOffers } from "@/components/SortableOffers";
 import { GridSkeleton } from "@/components/OfferCard";
 import { CATEGORIES, getCategory } from "@/lib/catalog";
 import { breadcrumbData } from "@/lib/structured-data";
@@ -28,7 +28,7 @@ export async function generateMetadata({
 
 async function CategoryOffers({ slug }: { slug: string }) {
   return (
-    <InfiniteOffers
+    <SortableOffers
       first={await feedPage({ category: slug })}
       params={{ categoria: slug }}
       empty="Nenhuma oferta nesta categoria agora."

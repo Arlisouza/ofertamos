@@ -4,7 +4,8 @@ import { getAdminClient, getPublicClient } from "./supabase";
 import { balance, interleave } from "./mix";
 import { mainWord, matchesAll, relevance } from "./terms";
 import type { Guide } from "./guides";
-import type { CardOffer, Offer, OfferInput, OfferPage, StoryOffer } from "./types";
+import { discountPercent } from "./format";
+import type { CardOffer, Offer, OfferInput, OfferOrder, OfferPage, StoryOffer } from "./types";
 
 export const OFFERS_TAG = "offers";
 
@@ -158,7 +159,7 @@ export interface FeedFilter {
 
 const FEED_PAGE = 40;
 const CARD_COLUMNS =
-  "id, source, external_id, title, price, old_price, image_url, store_name, affiliate_url, coupon_code, expires_at, updated_at";
+  "id, source, external_id, title, price, old_price, price_max, image_url, store_name, affiliate_url, coupon_code, expires_at, updated_at";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const FIRST_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -275,6 +276,54 @@ export async function feedPage(filter: FeedFilter, cursor?: string): Promise<Off
   return { offers: picked.map((r) => r.offer), next: formatCursor({ start: cur.start, at }) };
 }
 
+const ORDERS: Record<OfferOrder, { column: "price" | "discount"; ascending: boolean }> = {
+  "menor-preco": { column: "price", ascending: true },
+  "maior-preco": { column: "price", ascending: false },
+  "maior-desconto": { column: "discount", ascending: false },
+};
+
+export const isOfferOrder = (v: string | null): v is OfferOrder => v != null && Object.hasOwn(ORDERS, v);
+
+/** Uma categoria em ordem de preço ou desconto, com as lojas juntas. O cursor é "valor~id" da última oferta. */
+export async function sortedPage(category: string, order: OfferOrder, cursor?: string): Promise<OfferPage> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(OFFERS_TAG);
+
+  const db = getPublicClient();
+  const { column, ascending } = ORDERS[order];
+  if (!db) {
+    const value = (o: Offer) => (column === "price" ? o.price : discountPercent(o.price, o.old_price));
+    const offers = SAMPLE_OFFERS.filter((o) => o.category_slug === category && value(o) != null);
+    offers.sort((a, b) => (value(a)! - value(b)!) * (ascending ? 1 : -1));
+    return { offers: offers.map(toCard), next: null };
+  }
+  let q = db
+    .from("offers")
+    .select(`${CARD_COLUMNS}, discount`)
+    .eq("active", true)
+    .eq("category_slug", category)
+    .like("image_url", HAS_PHOTO)
+    .not(column, "is", null)
+    .order(column, { ascending })
+    .order("id")
+    .limit(FEED_PAGE);
+  if (cursor) {
+    const [value, id] = cursor.split("~");
+    if (!/^\d+(\.\d+)?$/.test(value) || !UUID.test(id ?? "")) return { offers: [], next: null };
+    q = q.or(`${column}.${ascending ? "gt" : "lt"}.${value},and(${column}.eq.${value},id.gt.${id})`);
+  }
+  const { data, error } = await q;
+  if (error) throw new Error(`Erro ao ordenar ofertas: ${error.message}`);
+  const rows = data ?? [];
+  const last = rows.at(-1);
+  return {
+    // Preço vencido (loja sem API) fica de fora: não dá para dizer em que lugar da ordem ele está.
+    offers: rows.map((r) => toCard(withCheckedPrice(r))).filter((o) => o.price != null),
+    next: last && rows.length === FEED_PAGE ? `${Number(last[column])}~${last.id}` : null,
+  };
+}
+
 const SEARCH_PAGE = 40;
 /** Quantas ofertas do banco entram em uma busca. Depois delas, seguem as das lojas, ao vivo. */
 const SEARCH_POOL = 200;
@@ -334,7 +383,7 @@ export const PRICE_VALID_DAYS = 7;
 
 function withCheckedPrice<T extends { source: string; price: unknown; old_price: unknown; updated_at: string }>(o: T): T {
   const old = Date.now() - Date.parse(o.updated_at) > PRICE_VALID_DAYS * 86_400_000;
-  return old && HAND_CHECKED.includes(o.source) ? { ...o, price: null, old_price: null } : o;
+  return old && HAND_CHECKED.includes(o.source) ? { ...o, price: null, old_price: null, price_max: null } : o;
 }
 
 /** Para o painel: ofertas no ar de lojas sem API, da conferida há mais tempo para a mais recente. */
@@ -361,6 +410,7 @@ export function toCard(o: Record<string, unknown> | Offer | OfferInput): CardOff
     title: r.title,
     price: r.price == null ? null : Number(r.price),
     old_price: r.old_price == null ? null : Number(r.old_price),
+    price_max: r.price_max == null ? null : Number(r.price_max),
     image_url: r.image_url,
     store_name: r.store_name,
     affiliate_url: r.affiliate_url,
