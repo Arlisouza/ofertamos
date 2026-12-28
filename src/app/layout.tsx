@@ -152,22 +152,21 @@ function Footer() {
       </div>
       <div className="border-t border-zinc-200 bg-zinc-50">
         <div className="mx-auto max-w-7xl space-y-2 px-4 py-5 text-xs text-zinc-600">
+          {/*
+            Texto único, sem loja em frase separada (Arli, 27/12/2026). A cláusula 5 dos termos da Shein exige dizer,
+            com o nome dela, que o afiliado recebe por compras elegíveis: não tirar esse trecho. Só citar loja ativa no site.
+          */}
           <p>
-            O Ofertamos participa de programas de afiliados. Quando você compra por um link do site,
-            podemos receber uma comissão da loja, sem custo extra para você. Preços e disponibilidade
-            podem mudar a qualquer momento: confira sempre na loja antes de comprar.
+            O Ofertamos é um site de divulgação de ofertas e não vende produtos. Como afiliados de AliExpress, SHEIN,
+            Shopee e Temu, recebemos comissão por compras elegíveis feitas pelos nossos links, sem custo adicional para
+            você. Preços e disponibilidade podem mudar sem aviso e devem ser confirmados na loja. A responsabilidade
+            pela venda, incluindo pagamento, entrega, troca e garantia, é totalmente da loja de destino.
           </p>
-          {/* Frase exigida pela cláusula 5 dos termos de afiliados da Shein. */}
-          <p>Como afiliado da SHEIN, eu recebo por compras elegíveis.</p>
           <p>
-            O Ofertamos não vende produtos. A responsabilidade pela venda, incluindo pagamento, entrega, troca e
-            garantia, é totalmente da loja de destino.
-          </p>
-          <p>
-            Responsável pela produção do site: CNPJ {SITE.cnpj}. Contato:{" "}
+            © Ofertamos.com.br. Todos os direitos reservados. Responsável pela produção do site: CNPJ{" "}
+            <span className="whitespace-nowrap">{SITE.cnpj}</span>. Contato:{" "}
             <a href={`mailto:${SITE.contactEmail}`} className="hover:underline">{SITE.contactEmail}</a>
           </p>
-          <p>© Ofertamos.com.br. Todos os direitos reservados.</p>
         </div>
       </div>
     </footer>
