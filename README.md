@@ -78,8 +78,9 @@ Creators API, ofertas da Amazon ficam de fora até essa API ser liberada.
 Os banners da página inicial escolhem sozinhos as melhores ofertas do banco, com as lojas intercaladas
 (`src/lib/banners.ts`). Oferta marcada como destaque no painel tem preferência.
 
-O cartão muda de cor (`src/lib/highlight.ts`): **preto com foguinho** para 70% de desconto ou mais e
-economia de pelo menos R$ 30; **roxo** quando o cupom do produto vence em até 5 dias.
+O cartão muda de cor (`src/lib/highlight.ts`): **roxo** quando o cupom do produto vence em até
+5 dias; **preto com foguinho** para 70% de desconto ou mais e economia de pelo menos R$ 30; **vermelho**
+para 60% ou mais; **amarelo** para economia de R$ 50 ou mais. Os demais ficam brancos.
 
 ## O que buscar em cada loja
 
