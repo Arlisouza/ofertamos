@@ -62,6 +62,12 @@ export function currentVideo(post: InstagramPost): string | null {
   return post.video?.url && post.video.key === reelKey(post) ? post.video.url : null;
 }
 
+/** Pronto para aprovar sem abrir: horário no futuro, sem aviso pendente e, se for reel, com o vídeo atual. */
+export function canApprove(post: InstagramPost): boolean {
+  if (post.status !== "rascunho" || post.note || Date.parse(post.scheduled_at) <= Date.now()) return false;
+  return post.template !== "reel" || currentVideo(post) !== null;
+}
+
 export type ReelState = { url: string } | { error: string } | "gerando";
 
 export function reelState(post: InstagramPost): ReelState {
