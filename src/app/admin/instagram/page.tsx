@@ -5,9 +5,10 @@ import { igStatus } from "@/lib/instagram/api";
 import { pageCount } from "@/lib/instagram/art";
 import { dayOf } from "@/lib/instagram/dates";
 import { artPath } from "@/lib/instagram/publish";
-import { reelState } from "@/lib/instagram/reel";
+import { canApprove, reelState } from "@/lib/instagram/reel";
 import { clicksFromInstagram, listPosts } from "@/lib/instagram/store";
 import { isDemoMode } from "@/lib/supabase";
+import { ApproveAllButton } from "./ApproveAllButton";
 import { PostCard } from "./PostCard";
 import { PrepareButton } from "./PrepareButton";
 
@@ -75,7 +76,10 @@ async function Queue({ searchParams }: { searchParams: Promise<{ conexao?: strin
         <p className="text-sm text-zinc-600">
           {waiting === 0 ? "Nenhum post esperando você." : waiting === 1 ? "1 post esperando você." : `${waiting} posts esperando você.`}
         </p>
-        <PrepareButton />
+        <div className="flex flex-wrap items-center gap-3">
+          <ApproveAllButton count={upcoming.filter(canApprove).length} />
+          <PrepareButton />
+        </div>
       </div>
       {days.map((day) => (
         <section key={day}>

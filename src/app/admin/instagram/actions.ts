@@ -5,8 +5,8 @@ import { at, dayOf, isDay } from "@/lib/instagram/dates";
 import { igStatus } from "@/lib/instagram/api";
 import { prepareDay, recompose } from "@/lib/instagram/prepare";
 import { publishPost, reschedule } from "@/lib/instagram/publish";
-import { currentVideo } from "@/lib/instagram/reel";
-import { getPost, INSTAGRAM_TAG, updatePost } from "@/lib/instagram/store";
+import { canApprove, currentVideo } from "@/lib/instagram/reel";
+import { getPost, INSTAGRAM_TAG, listPosts, updatePost } from "@/lib/instagram/store";
 import { isStory, type InstagramPost, type PostStatus } from "@/lib/instagram/types";
 import { requireAdmin } from "@/lib/require-admin";
 
@@ -99,6 +99,19 @@ export async function savePostAction(id: string, approve: boolean, form: FormDat
     }
     const saved = await updatePost(id, EDITABLE, { ...values, note: null, status: approve ? "aprovado" : "rascunho" });
     return saved ? done(approve ? "Aprovado." : "Salvo.") : MOVED;
+  });
+}
+
+/** Aprova de uma vez o que está pronto para sair. O que tem aviso ou espera vídeo continua para a pessoa conferir. */
+export async function approveAllAction(): Promise<ActionResult> {
+  return guard(async () => {
+    const waiting = (await listPosts(dayOf(new Date()))).filter((p) => EDITABLE.includes(p.status));
+    const ready = waiting.filter(canApprove);
+    const saved = await Promise.all(ready.map((p) => updatePost(p.id, ["rascunho"], { status: "aprovado" })));
+    const approved = saved.filter(Boolean).length;
+    const left = waiting.length - approved;
+    const text = approved === 1 ? "1 post aprovado." : `${approved} posts aprovados.`;
+    return done(left ? `${text} ${left === 1 ? "1 ficou" : `${left} ficaram`} para você conferir: horário que passou, vídeo ou aviso.` : text);
   });
 }
 
