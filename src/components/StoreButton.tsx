@@ -8,12 +8,13 @@ import { soldAt, storeButtonLabel } from "@/lib/store-label";
 import type { CardOffer } from "@/lib/types";
 
 /** Conta a ida à loja, sem nunca impedir a saída. */
-export function countStoreClick(offer: Pick<CardOffer, "id" | "source">) {
+export function countStoreClick(offer: Pick<CardOffer, "id" | "source" | "external_id">) {
   try {
-    // O Analytics conta todas, inclusive as da busca ao vivo, que não estão no banco.
     if (SITE.gaId && readConsent() === "sim") sendGAEvent("event", "clique_loja", { loja: offer.source, pagina: location.pathname });
     trackPixel("trackCustom", "CliqueLoja", { loja: offer.source, content_ids: offer.id ? [offer.id] : [], content_type: "product" });
-    if (offer.id) navigator.sendBeacon(`/api/clique/${offer.id}`);
+    // Sem `id` = produto da busca ao vivo, que não está no banco.
+    const live = new URLSearchParams({ loja: offer.source, produto: offer.external_id });
+    navigator.sendBeacon(offer.id ? `/api/clique/${offer.id}` : `/api/clique?${live}`);
   } catch {
     // contar o clique nunca pode impedir a ida à loja
   }

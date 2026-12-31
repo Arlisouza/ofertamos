@@ -539,6 +539,14 @@ export async function recordClick(offerId: string, referer: string | null): Prom
   if (error) console.error("Falha ao registrar clique", error.message);
 }
 
+/** Clique em produto da busca ao vivo, que não tem oferta no banco. */
+export async function recordLiveClick(source: string, externalId: string, referer: string | null): Promise<void> {
+  const { error } = await getAdminClient()
+    .from("clicks")
+    .insert({ source, external_id: externalId, referer: pathOf(referer) });
+  if (error) console.error("Falha ao registrar clique da busca ao vivo", error.message);
+}
+
 /** Lista para o painel: inclui inativas e as mais recentes primeiro. */
 export async function listOffersForAdmin(limit = 100): Promise<Offer[]> {
   const { data, error } = await getAdminClient()
